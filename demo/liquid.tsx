@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import {
   floodPage, LIQUID_ACCENTS, LiquidAccordion, LiquidActionButton, LiquidBadge, LiquidBar, LiquidButton, LiquidButtonGroup, LiquidButtonGroupItem, LiquidButtonGroupSeparator, LiquidCard, LiquidCarousel,
   LiquidCheckbox, LiquidCounter, LiquidDateReel, LiquidDialog, LiquidDrops, LiquidInput, LiquidMark, LiquidMenu, liquidMetal, LiquidPopover, LiquidProgress, LiquidRing, LiquidSearch, LiquidSelect,
-  LiquidSlider, LiquidSlideToConfirm, LiquidSwitch, LiquidTabBar, LiquidTabs, LiquidTheme, liquidToast, LiquidToaster, ripplePage, type FloodFrom, type LiquidMaterialName,
+  LiquidSlider, LiquidSlideToConfirm, LiquidSwitch, LiquidTabBar, LiquidTabs, LiquidTheme, liquidToast, LiquidToaster, LiquidWave, ripplePage, type FloodFrom, type LiquidMaterialName, type LiquidWaveHandle, type LiquidWaveName,
 } from '../src/liquid';
 
 const QUOTE = 'M4 16a12 12 0 0 1 24 0v3c0 12-6 20-14 24.5a3.5 3.5 0 0 1-4.5-5.2c4-3 6.8-6.3 7.7-10.4A12 12 0 0 1 4 16zM36 16a12 12 0 0 1 24 0v3c0 12-6 20-14 24.5a3.5 3.5 0 0 1-4.5-5.2c4-3 6.8-6.3 7.7-10.4A12 12 0 0 1 36 16z';
@@ -119,6 +119,46 @@ function PageEffects({ light, turn }: { light: boolean; turn: (change: () => voi
   );
 }
 
+const WAVES: Record<LiquidWaveName, string> = {
+  tide: 'A heavy swell rises from below, throws drops ahead and drains away.', pour: 'Metal runs over the edge. Fingers stretch, beads pinch off and fall.',
+  sweep: 'A smooth blade glides across and leaves ribbons that snap into beads.', crown: 'A drop lands where you press and bursts into a crown.',
+  drops: 'Beads gather, join, and open like lenses onto the next view.', flood: 'A rope of metal runs out from where you press.',
+};
+function Waves() {
+  const [wave, setWave] = useState<LiquidWaveName>('tide'), [open, setOpen] = useState(false), [drag, setDrag] = useState<number | null>(null);
+  const [side, setSide] = useState(false), pulse = useRef<LiquidWaveHandle>(null);
+  const flip = () => { setDrag(null); setOpen(!open); };
+  return (
+    <div className="parts waves">
+      <h2>Waves</h2>
+      <p>One view carries in the next. The view leans in to where you press, bends and blurs as the metal passes, and keeps some of it on its edges for a moment. Press again on the way and it turns back.</p>
+      <div className="ctl">
+        <LiquidTabs label="Wave" value={wave} onChange={(w) => { setWave(w); setDrag(null); setOpen((o) => !o); }}
+          options={(Object.keys(WAVES) as LiquidWaveName[]).map((w) => ({ value: w, label: w[0].toUpperCase() + w.slice(1) }))} />
+      </div>
+      <LiquidWave className="wave" wave={wave} open={open} scrub={drag === null ? undefined : drag / 100}
+        next={<div className="view answer"><div className="eyebrow">Two videos disagree</div><blockquote>“I was wrong about rents, and I should have said so sooner.”</blockquote>
+          <div className="pair"><div><b>12 March</b><span>Rents fall within six months.</span></div><div><b>4 June</b><span>They went up. I misread the data.</span></div></div>
+          <LiquidButton size="lg" onClick={flip}>Back to the question</LiquidButton></div>}>
+        <div className="view"><div className="eyebrow">48 videos read</div><blockquote>Did they change their mind about rents?</blockquote>
+          <div className="pair"><div><b>Long-form</b><span>31 videos, every line timed</span></div><div><b>Shorts</b><span>17 videos, kept apart</span></div></div>
+          <LiquidButton size="lg" onClick={flip}>Show the answer</LiquidButton></div>
+      </LiquidWave>
+      <div className="ctl under"><span className="soft">{WAVES[wave]}</span>
+        <LiquidSlider label="Drag through the wave" className="amount" value={drag ?? (open ? 100 : 0)} onChange={(v) => { setDrag(v); setOpen(v >= 50); }} /></div>
+      <div className="duo">
+        <LiquidWave className="wave small" wave="sweep" from="left" open={side}
+          next={<div className="view answer"><div className="big">Saved to Battery claims</div><p>14 quotes, newest first.</p><LiquidButton variant="outline" onClick={() => setSide(false)}>Undo</LiquidButton></div>}>
+          <div className="view"><div className="big">Save this quote?</div><p>It joins the other 13 in Battery claims.</p><LiquidButton onClick={() => setSide(true)}>Save</LiquidButton></div>
+        </LiquidWave>
+        <LiquidWave ref={pulse} className="wave small" wave="crown" from="press">
+          <div className="view"><div className="big">Follow Sample creator</div><p>A wave can also pass over a card and change nothing.</p><LiquidButton onClick={() => pulse.current?.pulse()}>Follow</LiquidButton></div>
+        </LiquidWave>
+      </div>
+    </div>
+  );
+}
+
 function Kit({ turn }: { turn: (change: () => void, from: FloodFrom) => Promise<void> }) {
   const [n, setN] = useState(1284), [checks, setChecks] = useState([true, false, true]), [vol, setVol] = useState(62), [order, setOrder] = useState(0);
   const [text, setText] = useState('samplecreator'), [tried, setTried] = useState(false), [tab, setTab] = useState('home'), [lang, setLang] = useState<string | null>('en');
@@ -218,12 +258,13 @@ function App() {
       <header>
         <div>
           <h1>Liquid metal kit</h1>
-          <p>Thirty parts with weight. They join, pinch off, stretch and come to rest, in any metal and any colours you like.</p>
+          <p>Thirty parts and six waves with weight. They join, pinch off, stretch and come to rest, in any metal and any colours you like.</p>
         </div>
       </header>
       <Lab metal={metal} setMetal={setMetal} accent={accent} setAccent={setAccent} amount={amount} setAmount={setAmount} />
       <Search />
       <PageEffects light={light} turn={turn} />
+      <Waves />
       <Kit turn={turn} />
       <div className="parts"><h2>Together in the app</h2><p>The same parts in a working view.</p></div>
       <LiquidRing className="app" flowing={!done} radius={8} thickness={1.5}>
@@ -282,7 +323,7 @@ function App() {
         </div>
       </div>
       <footer>
-        Built on <a href="https://github.com/Jakubantalik/metal-fx">metal-fx</a> by Jakub Antalik (MIT). The metal look is adapted from <a href="https://github.com/paper-design/shaders">Paper Shaders</a> by Paper Design, Inc. (<a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0</a>), with changes. The set of parts and the page ripple follow <a href="https://github.com/bilalgursen/liquid-glass">liquid-glass</a> by Bilal Abdullah Gürşen (MIT). Powered by Paper Shaders: <a href="https://shaders.paper.design">shaders.paper.design</a>
+        Built on <a href="https://github.com/Jakubantalik/metal-fx">metal-fx</a> by Jakub Antalik (MIT). The metal look is adapted from <a href="https://github.com/paper-design/shaders">Paper Shaders</a> by Paper Design, Inc. (<a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0</a>), with changes. The set of parts and the page ripple follow <a href="https://github.com/bilalgursen/liquid-glass">liquid-glass</a> by Bilal Abdullah Gürşen (MIT). The waves are our own take on the idea of <a href="https://libraries.dev/waves">Distortion Waves</a> by Jakub Antalik. Powered by Paper Shaders: <a href="https://shaders.paper.design">shaders.paper.design</a>
       </footer>
       <LiquidToaster />
     </main>

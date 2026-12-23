@@ -39,6 +39,12 @@ This product also includes software from liquid-glass
     (https://glimm.dev, MIT) and Distortion Waves by Jakub Antalik
     (https://libraries.dev/waves, MIT). No code of either is included here.
 
+src/liquid/LiquidWave.tsx and src/liquid/waves/ take the idea of a wave that
+carries one view into the next from Distortion Waves by Jakub Antalik. The
+code, shaders and waves are our own.
+
+liquid-glass is licensed as follows:
+
   MIT License
 
   Copyright (c) 2026 Bilal Abdullah Gürşen

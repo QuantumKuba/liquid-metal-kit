@@ -191,6 +191,7 @@ This fork adds parts whose shape is liquid as well as their surface: bodies that
 | `LiquidMenu`, `LiquidPopover`, `LiquidDialog` | Panels that well out of what was pressed. Menus take checks, choices and submenus. |
 | `LiquidAccordion` | Rows share one body; the open one pulls free. |
 | `LiquidToaster`, `liquidToast()` | Toasts that ripple the whole page as they arrive. |
+| `LiquidWave` | Metal carries one view into the next. Six waves, or your own. |
 | `LiquidTabBar`, `LiquidCarousel`, `LiquidDateReel` | Navigation, slides, and date or time wheels. |
 | `floodPage()`, `ripplePage()` | The page-wide effects on their own. |
 
@@ -229,6 +230,32 @@ floodPage({ from: button, work: loadNextPage(), change: () => flushSync(() => se
 ```
 
 The page leans in, then a crest of metal crosses the screen, bending and blurring what it passes. `change` always runs exactly once, also where nothing can play. What bends is a picture of the page, painted to a canvas: images from other origins without CORS, `::before` and `::after` are missing from it while the crest passes.
+
+### From one view to the next
+
+```tsx
+import { LiquidWave } from 'metal-fx';
+
+<LiquidWave wave="tide" open={answered} next={<Answer />} style={{ height: 420, borderRadius: 20 }}>
+  <Question onAsk={() => setAnswered(true)} />
+</LiquidWave>
+```
+
+| Wave | |
+| --- | --- |
+| `tide` | A heavy swell from below that throws drops ahead and drains away. |
+| `pour` | Metal runs over the top edge; fingers stretch, beads pinch off. |
+| `sweep` | A smooth blade crosses and sheds ribbons that snap into beads. |
+| `crown` | A drop lands on the press and bursts into a crown. |
+| `drops` | Beads gather, join, and open like lenses onto the next view. |
+| `flood` | A rope of metal runs out from the press. |
+
+- `from` is an edge, `press` or a point. `material`, `metal`, `rim` and `duration` tune it.
+- Change `open` on the way and the wave turns round where it is. `scrub={0..1}` holds it, for a drag or a scroll.
+- Leave `next` out and the wave passes over the view without changing it. `ref.current.pulse()` does the same on demand.
+- With reduced motion, or without WebGL2, the views cross-fade. The hidden view is `inert`, and keyboard focus moves along.
+- Pass a `WaveKind` (three GLSL functions) as `wave` for one of your own; `src/liquid/waves/flood.ts` is the shortest to start from.
+- It bends a picture of each view, with the same limits as `floodPage`. Give the view a size: both views share it.
 
 `material` is `silver`, `graphite`, `chromatic`, `gold` or your own `LiquidMaterial`, and is set per component or by `LiquidTheme`. The `MetalFx` presets above are still shared by the whole page.
 
