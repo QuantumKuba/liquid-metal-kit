@@ -7,6 +7,7 @@
  * nothing until it is woken.
  */
 import { compileShader, linkProgram } from '../engine/shaders';
+import { lookOf, setLook, withLook } from './effects/looks';
 import { LIQUID_FRAG, LIQUID_VERT, MAX_BODIES, MAX_STROKES } from './shader';
 import { LIQUID_MATERIALS, type LiquidMaterial } from './materials';
 import { Spring } from './spring';
@@ -61,7 +62,8 @@ export function setLiquidConfig(patch: Partial<LiquidConfig>): void {
 interface GL {
   canvas: HTMLCanvasElement | OffscreenCanvas;
   gl: WebGL2RenderingContext;
-  u: (name: string) => WebGLUniformLocation | null;
+  /** Switches to the program for a look and returns its uniforms. */
+  use: (look: number) => (name: string) => WebGLUniformLocation | null;
   lost: boolean;
 }
 
@@ -71,19 +73,29 @@ let failed = false;
 let raf = 0;
 let last = 0;
 
-function setup(gl: WebGL2RenderingContext): GL['u'] {
-  const program = linkProgram(gl, compileShader(gl, gl.VERTEX_SHADER, LIQUID_VERT), compileShader(gl, gl.FRAGMENT_SHADER, LIQUID_FRAG));
-  // biome-ignore lint/correctness/useHookAtTopLevel: WebGL method, not a React hook
-  gl.useProgram(program);
+function setup(gl: WebGL2RenderingContext): GL['use'] {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const cache = new Map<string, WebGLUniformLocation | null>();
-  return (name) => {
-    if (!cache.has(name)) cache.set(name, gl.getUniformLocation(program, name));
-    return cache.get(name) ?? null;
+  const made = new Map<number, { program: WebGLProgram; u: (name: string) => WebGLUniformLocation | null }>();
+  const use = (look: number) => {
+    let known = made.get(look);
+    if (!known) {
+      const program = linkProgram(gl, compileShader(gl, gl.VERTEX_SHADER, LIQUID_VERT), compileShader(gl, gl.FRAGMENT_SHADER, withLook(LIQUID_FRAG, look)));
+      const cache = new Map<string, WebGLUniformLocation | null>();
+      known = { program, u: (name) => {
+        if (!cache.has(name)) cache.set(name, gl.getUniformLocation(program, name));
+        return cache.get(name) ?? null;
+      } };
+      made.set(look, known);
+    }
+    // biome-ignore lint/correctness/useHookAtTopLevel: WebGL method, not a React hook
+    gl.useProgram(known.program);
+    return known.u;
   };
+  use(0);
+  return use;
 }
 
 function acquire(): GL | null {
@@ -92,10 +104,10 @@ function acquire(): GL | null {
     const canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(64, 64) : document.createElement('canvas');
     const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false }) as WebGL2RenderingContext | null;
     if (!gl) throw new Error('WebGL2 unavailable');
-    const g: GL = { canvas, gl, u: setup(gl), lost: false };
+    const g: GL = { canvas, gl, use: setup(gl), lost: false };
     canvas.addEventListener('webglcontextlost', (e: Event) => { e.preventDefault(); g.lost = true; });
     canvas.addEventListener('webglcontextrestored', () => {
-      g.u = setup(gl);
+      g.use = setup(gl);
       g.lost = false;
       for (const s of surfaces) { s.texture = null; s.wake(); }
     });
@@ -202,7 +214,7 @@ export class LiquidSurface {
     const g = shared;
     const ctx = this.ctx;
     if (!g || g.lost || !ctx) return;
-    const { gl, u } = g;
+    const { gl } = g, u = g.use(lookOf(this.material));
     const dpr = Math.min(config.maxDpr, this.maxDpr, window.devicePixelRatio || 1);
     const w = Math.max(1, Math.round(this.width * dpr)), h = Math.max(1, Math.round(this.height * dpr));
     if (g.canvas.width < w) g.canvas.width = w;
@@ -257,6 +269,7 @@ export class LiquidSurface {
     gl.uniform1f(u('u_repetition'), m.repetition);
     gl.uniform1f(u('u_softness'), m.softness);
     gl.uniform1f(u('u_distortion'), m.distortion);
+    setLook(gl, u, m);
     gl.uniform1i(u('u_hasSdf'), s.sdf ? 1 : 0);
     gl.uniform1i(u('u_sdf'), 0);
     if (s.sdf) {

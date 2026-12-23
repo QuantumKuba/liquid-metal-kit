@@ -9,6 +9,8 @@
  * signed-distance field built from moving bodies that merge, surface normals
  * come from that field, and colours, flow and pointer dent are per surface.
  */
+import { GLSL_LOOKS } from './effects/looks';
+
 export const MAX_BODIES = 24;
 export const MAX_STROKES = 4;
 
@@ -135,6 +137,7 @@ float frame(vec2 p){
 float total(vec2 p){ return smin(surface(field(p)), frame(p), u_frameMerge); }
 
 ${GLSL_CHROME}
+${GLSL_LOOKS}
 void main(){
   vec2 p = vec2(gl_FragCoord.x, u_size.y*u_dpr - gl_FragCoord.y) / u_dpr;
   float body = field(p);
@@ -158,6 +161,12 @@ void main(){
   float nz = sqrt(max(0., 1. - dot(n, n)));
 
   vec2 q = p / u_pattern;
+#ifdef LOOK
+    bool thin = rim < surface(body) || (u_outline > 0. && u_outline < 5.);
+    vec3 l = look(Spot(p, q, p/u_size, max(0., -d), tilt, n, u_time, thin));
+    fragColor = vec4(l*a, a) + u_fill * inside * (1. - a);
+    return;
+#endif
   float noise = snoise(q*.9 + vec2(u_time*.11, -u_time*.17));
   float dir = q.x*.55 + q.y*.85 + n.y*.42 + n.x*.22;
   dir += u_distortion * noise * .45;

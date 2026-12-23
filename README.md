@@ -205,6 +205,32 @@ setLiquidConfig({ maxFlowing: 2 }); // optional: at most two surfaces flow at on
 </LiquidRing>
 ```
 
+### Effects
+
+Paper Shaders' three logo effects, each as a component and as a material.
+
+```tsx
+import { LiquidHeatmap, LiquidTheme, LiquidButton, gemSmoke } from 'metal-fx';
+
+<LiquidHeatmap path={logo} viewBox={[64, 48]} preset="infra" outerGlow={0.7} style={{ height: 320 }} />
+
+<LiquidTheme.Provider value={gemSmoke({ preset: 'opal' })}>
+  <LiquidButton>Every part inside wears it</LiquidButton>
+</LiquidTheme.Provider>
+```
+
+| Component | Material | Presets | Settings |
+| --- | --- | --- | --- |
+| `LiquidHeatmap` | `heatmap()` | default, sepia, infra, aurora, mono | `colors`, `colorBack`, `contour`, `angle`, `noise`, `innerGlow`, `outerGlow` |
+| `LiquidMolten` | `molten()` | default, noir, backdrop, stripes, oil | `colorBack`, `colorTint`, `repetition`, `softness`, `shiftRed`, `shiftBlue`, `distortion`, `contour`, `angle` |
+| `LiquidGemSmoke` | `gemSmoke()` | default, fire, fluorescent, infrared, opal | `colors`, `colorBack`, `colorInner`, `innerDistortion`, `outerDistortion`, `innerGlow`, `outerGlow`, `offset`, `angle`, `size` |
+
+- Fill anything: `image` (an address or file), `path`, `text` with `font`, or a `shape`: `none`, `circle`, `daisy`, `diamond`, `metaballs`, `drop`, `ring`.
+- `colors="theme"` (on `LiquidMolten`, `colorTint="theme"`) takes the accents of the surrounding `LiquidTheme`.
+- The material works wherever a metal does: one part's `material`, a theme, `LiquidWave`, `floodPage` and `ripplePage`.
+- They answer to a pointer (`interactive={false}` turns that off), stop when out of view, and hold still with reduced motion. Without WebGL2 they show a still gradient.
+- `LiquidMolten` is Paper Shaders' Liquid Metal. `liquidMetal()` is this kit's own metal.
+
 ### Your own metal
 
 ```tsx

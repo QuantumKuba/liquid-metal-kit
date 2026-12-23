@@ -6,6 +6,8 @@ import {
   LiquidCheckbox, LiquidCounter, LiquidDateReel, LiquidDialog, LiquidDrops, LiquidInput, LiquidMark, LiquidMenu, liquidMetal, LiquidPopover, LiquidProgress, LiquidRing, LiquidSearch, LiquidSelect,
   LiquidSlider, LiquidSlideToConfirm, LiquidSwitch, LiquidTabBar, LiquidTabs, LiquidTheme, liquidToast, LiquidToaster, LiquidWave, ripplePage, type FloodFrom, type LiquidMaterialName, type LiquidWaveHandle, type LiquidWaveName,
 } from '../src/liquid';
+import type { LiquidMaterial } from '../src/liquid';
+import { Effects } from './Effects';
 
 const QUOTE = 'M4 16a12 12 0 0 1 24 0v3c0 12-6 20-14 24.5a3.5 3.5 0 0 1-4.5-5.2c4-3 6.8-6.3 7.7-10.4A12 12 0 0 1 4 16zM36 16a12 12 0 0 1 24 0v3c0 12-6 20-14 24.5a3.5 3.5 0 0 1-4.5-5.2c4-3 6.8-6.3 7.7-10.4A12 12 0 0 1 36 16z';
 const VIDEOS = {
@@ -231,7 +233,9 @@ function App() {
   const [metal, setMetal] = useState<LiquidMaterialName>('silver');
   const [accent, setAccent] = useState<readonly [string, string] | null>(LIQUID_ACCENTS.aurora);
   const [amount, setAmount] = useState(45), [light, setLight] = useState(false);
-  const material = useMemo(() => liquidMetal({ metal, accent: accent ?? undefined, accentAmount: amount / 100 }), [metal, accent, amount]);
+  const [worn, setWorn] = useState<LiquidMaterial | null>(null);
+  const mixed = useMemo(() => liquidMetal({ metal, accent: accent ?? undefined, accentAmount: amount / 100 }), [metal, accent, amount]);
+  const material = worn ?? mixed;
   useEffect(() => {
     const root = document.documentElement, read = () => setLight(root.hasAttribute('data-light')), mo = new MutationObserver(read);
     mo.observe(root, { attributes: true, attributeFilter: ['data-light'] });
@@ -258,12 +262,13 @@ function App() {
       <header>
         <div>
           <h1>Liquid metal kit</h1>
-          <p>Thirty parts and six waves with weight. They join, pinch off, stretch and come to rest, in any metal and any colours you like.</p>
+          <p>Thirty parts, three effects and six waves with weight. They join, pinch off, stretch and come to rest, in any metal and any colours you like.</p>
         </div>
       </header>
-      <Lab metal={metal} setMetal={setMetal} accent={accent} setAccent={setAccent} amount={amount} setAmount={setAmount} />
+      <Lab metal={metal} setMetal={(m) => { setWorn(null); setMetal(m); }} accent={accent} setAccent={(a) => { setWorn(null); setAccent(a); }} amount={amount} setAmount={(n) => { setWorn(null); setAmount(n); }} />
       <Search />
       <PageEffects light={light} turn={turn} />
+      <Effects wearing={worn !== null} wear={setWorn} />
       <Waves />
       <Kit turn={turn} />
       <div className="parts"><h2>Together in the app</h2><p>The same parts in a working view.</p></div>
@@ -323,7 +328,7 @@ function App() {
         </div>
       </div>
       <footer>
-        Built on <a href="https://github.com/Jakubantalik/metal-fx">metal-fx</a> by Jakub Antalik (MIT). The metal look is adapted from <a href="https://github.com/paper-design/shaders">Paper Shaders</a> by Paper Design, Inc. (<a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0</a>), with changes. The set of parts and the page ripple follow <a href="https://github.com/bilalgursen/liquid-glass">liquid-glass</a> by Bilal Abdullah Gürşen (MIT). The waves are our own take on the idea of <a href="https://libraries.dev/waves">Distortion Waves</a> by Jakub Antalik. Powered by Paper Shaders: <a href="https://shaders.paper.design">shaders.paper.design</a>
+        Built on <a href="https://github.com/Jakubantalik/metal-fx">metal-fx</a> by Jakub Antalik (MIT). The metal look is adapted from <a href="https://github.com/paper-design/shaders">Paper Shaders</a> by Paper Design, Inc. (<a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0</a>), with changes, and so are the three effects. The set of parts and the page ripple follow <a href="https://github.com/bilalgursen/liquid-glass">liquid-glass</a> by Bilal Abdullah Gürşen (MIT). The waves are our own take on the idea of <a href="https://libraries.dev/waves">Distortion Waves</a> by Jakub Antalik. Powered by Paper Shaders: <a href="https://shaders.paper.design">shaders.paper.design</a>
       </footer>
       <LiquidToaster />
     </main>

@@ -28,3 +28,9 @@ export { floodPage, ripplePage, type FloodPageOptions, type FloodFrom, type Ripp
 export { LiquidWave, type LiquidWaveProps, type LiquidWaveHandle } from './LiquidWave';
 export { LIQUID_WAVES, type LiquidWaveName } from './waves';
 export type { WaveFrom, WaveKind } from './waves/core';
+export { LiquidHeatmap, heatmap, HEATMAP_PRESETS, type LiquidHeatmapProps, type HeatmapSettings } from './effects/heatmap';
+export { LiquidGemSmoke, gemSmoke, GEM_SMOKE_PRESETS, type LiquidGemSmokeProps, type GemSmokeSettings } from './effects/smoke';
+export { LiquidMolten, molten, MOLTEN_PRESETS, type LiquidMoltenProps, type MoltenSettings } from './effects/molten';
+export type { LiquidLook } from './effects/looks';
+export type { EffectColors } from './effects/color';
+export type { EffectShape, EffectFit } from './effects/core';

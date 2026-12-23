@@ -25,6 +25,15 @@ No changes were made to either of those two shaders' source.
     channel dispersion are adapted from `liquidMetal`. The changes are listed
     at the top of that file.
 
+  * The `heatmap` and `gemSmoke` fragment shaders, and `liquidMetal` again, are
+    imported from the same package by src/liquid/effects/. `gemSmoke` and
+    `liquidMetal` are used unmodified. In `heatmap` one `clamp` call has its
+    arguments put in the right order when it loads. The presets named after
+    Paper Shaders' own carry their values.
+
+  * src/liquid/effects/poisson.ts, heatmask.ts and the *.look.ts files (heatmap, molten, smoke) are
+    modified works adapted from those three effects.
+
 The Apache License 2.0 is in LICENSE-APACHE. Paper Shaders' own NOTICE reads:
 
   Powered by Paper Shaders:

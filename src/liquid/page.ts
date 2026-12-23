@@ -13,6 +13,7 @@
  */
 import { compileShader, linkProgram } from '../engine/shaders';
 import { drawDom } from './dom-snapshot';
+import { GLSL_LOOKS, lookOf, setLook, withLook } from './effects/looks';
 import { resolveMaterial, type LiquidMaterial, type LiquidMaterialName } from './materials';
 import { GLSL_CHROME, GLSL_NOISE, LIQUID_VERT } from './shader';
 import { forgetFills } from './parts';
@@ -28,6 +29,7 @@ uniform vec3 u_light, u_dark, u_accentA, u_accentB;
 out vec4 fragColor;
 ${GLSL_NOISE}
 ${GLSL_CHROME}
+${GLSL_LOOKS}
 float along(vec2 p){ return dot(u_axis, u_axis) > 0. ? dot(p - u_at, u_axis) : length(p - u_at); }
 // Distance ahead of the crest. The front wavers, so it never reads as a drawn circle.
 float ahead(vec2 p){ return along(p) - u_front - u_width*.22*snoise(p/240. + vec2(u_time*.35, 0.)); }
@@ -102,6 +104,9 @@ void main(){
     vec3 ink = mix(u_accentA, u_accentB, smoothstep(-.35, .35, snoise(q*.6 + 7.3)));
     m = mix(m, ink*(.3 + .85*lum) + .3*lum*lum*lum, smoothstep(1. - 2.*u_accent - .45, 1. - 2.*u_accent + .45, snoise(q*.5 - u_time*.1)));
     m = clamp(m + u_light*max(0., -n.y)*.28, 0., 1.) * (1. - .38*max(0., n.y));
+#ifdef LOOK
+    m = look(Spot(p, q, p/u_size, h, 1. - smoothstep(0., u_metal*.9, h), n, u_time*1.6, false));
+#endif
     o = vec4(m*a, a) + o*(1. - a);
   }
   fragColor = o;
@@ -110,7 +115,7 @@ void main(){
 interface Stage {
   canvas: HTMLCanvasElement;
   gl: WebGL2RenderingContext;
-  u: (name: string) => WebGLUniformLocation | null;
+  use: (look: number) => (name: string) => WebGLUniformLocation | null;
   textures: [WebGLTexture | null, WebGLTexture | null];
 }
 let stage: Stage | null | undefined;
@@ -122,26 +127,35 @@ function getStage(): Stage | null {
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
   if (!gl) return null;
   try {
-    const program = linkProgram(gl, compileShader(gl, gl.VERTEX_SHADER, LIQUID_VERT), compileShader(gl, gl.FRAGMENT_SHADER, FRAG));
-    // biome-ignore lint/correctness/useHookAtTopLevel: WebGL method, not a React hook
-    gl.useProgram(program);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    const at = new Map<string, WebGLUniformLocation | null>();
-    const u = (name: string) => {
-      if (!at.has(name)) at.set(name, gl.getUniformLocation(program, name));
-      return at.get(name) ?? null;
+    const made = new Map<number, { program: WebGLProgram; u: ReturnType<Stage['use']> }>();
+    const use: Stage['use'] = (look) => {
+      let known = made.get(look);
+      if (!known) {
+        const program = linkProgram(gl, compileShader(gl, gl.VERTEX_SHADER, LIQUID_VERT), compileShader(gl, gl.FRAGMENT_SHADER, withLook(FRAG, look)));
+        const at = new Map<string, WebGLUniformLocation | null>();
+        known = { program, u: (name) => {
+          if (!at.has(name)) at.set(name, gl.getUniformLocation(program, name));
+          return at.get(name) ?? null;
+        } };
+        made.set(look, known);
+      }
+      // biome-ignore lint/correctness/useHookAtTopLevel: WebGL method, not a React hook
+      gl.useProgram(known.program);
+      gl.uniform1i(known.u('u_old'), 0);
+      gl.uniform1i(known.u('u_new'), 1);
+      return known.u;
     };
-    gl.uniform1i(u('u_old'), 0);
-    gl.uniform1i(u('u_new'), 1);
+    use(0);
     canvas.setAttribute('aria-hidden', 'true');
     canvas.setAttribute('data-liquid-skip', '');
     canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483000;pointer-events:none;view-transition-name:liquid-flood';
     // A lost context is not worth restoring for an ornament: the next call starts afresh.
     canvas.addEventListener('webglcontextlost', () => { active?.end(); stage = undefined; });
-    stage = { canvas, gl, u, textures: [gl.createTexture(), gl.createTexture()] };
+    stage = { canvas, gl, use, textures: [gl.createTexture(), gl.createTexture()] };
   } catch (e) {
     console.warn('[liquid] page effect unavailable', e);
   }
@@ -204,7 +218,7 @@ class Run {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
   draw(): void {
-    const { gl, u, canvas } = this.s, m = this.m;
+    const { gl, use, canvas } = this.s, m = this.m, u = use(lookOf(m));
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(u('u_size'), this.w, this.h);
     gl.uniform2f(u('u_at'), this.at.x, this.at.y);
@@ -213,6 +227,7 @@ class Run {
       u_dpr: canvas.width / this.w, u_time: (performance.now() - this.started) / 1000, u_lean: this.lean, u_front: this.front, u_width: this.width,
       u_ring: this.ring, u_metal: this.metal, u_accent: m.accent ? m.accentAmount ?? 0.6 : 0, u_dispersion: m.dispersion, u_softness: m.softness,
     })) gl.uniform1f(u(k), v);
+    setLook(gl, u, m);
     gl.uniform1i(u('u_turn'), this.turn ? 1 : 0);
     gl.uniform1i(u('u_cover'), this.cover ? 1 : 0);
     gl.uniform3f(u('u_light'), ...m.light);

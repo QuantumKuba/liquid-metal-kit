@@ -1,3 +1,5 @@
+import type { LiquidLook } from './effects/looks';
+
 /** Look of one liquid surface. Unlike MetalFx presets, each surface has its own. */
 export interface LiquidMaterial {
   /** Bright and dark ends of the reflection, RGB 0..1. */
@@ -17,6 +19,8 @@ export interface LiquidMaterial {
   accent?: readonly [Rgb, Rgb];
   /** How much of the metal the accents cover, 0..1. */
   accentAmount?: number;
+  /** Colours the surface with one of the effects instead of metal: see `heatmap()`, `gemSmoke()` and `molten()`. */
+  look?: LiquidLook;
 }
 export type Rgb = readonly [number, number, number];
 
@@ -63,6 +67,7 @@ export function brushed(m: LiquidMaterial): LiquidMaterial {
   const white: Rgb = [1, 1, 1];
   return {
     ...m, dark: lift(m.dark, lift(m.light, white, 0.3), 0.66), light: lift(m.light, white, 0.3), softness: 0.9, dispersion: m.dispersion * 0.5,
+    look: m.look && { ...m.look, pale: 0.5 },
     accent: m.accent && [lift(m.accent[0], white, 0.42), lift(m.accent[1], white, 0.42)],
   };
 }

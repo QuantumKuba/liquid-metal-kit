@@ -9,6 +9,7 @@
 import { compileShader, linkProgram } from '../../engine/shaders';
 import { drawDom } from '../dom-snapshot';
 import type { LiquidMaterial } from '../materials';
+import { GLSL_LOOKS, lookOf, setLook, withLook } from '../effects/looks';
 import { GLSL_CHROME, GLSL_NOISE, LIQUID_VERT } from '../shader';
 
 /** An edge to cross from, the press that opened it, or a point in the view, CSS px. */
@@ -70,6 +71,7 @@ uniform vec3 u_light, u_dark, u_accentA, u_accentB;
 out vec4 fragColor;
 ${GLSL_NOISE}
 ${GLSL_CHROME}
+${GLSL_LOOKS}
 float smin(float a, float b, float k){ float h = max(k - abs(a - b), 0.)/k; return min(a, b) - h*h*k*.25; }
 vec2 hash2(vec2 p){ vec3 q = fract(vec3(p.xyx)*vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz)*q.zy); }
 float bell(float x){ return exp(-x*x); }
@@ -166,6 +168,9 @@ void main(){
     vec3 ink = mix(u_accentA, u_accentB, smoothstep(-.35, .35, snoise(q*.6 + 7.3)));
     m = mix(m, ink*(.3 + .85*lum) + .3*lum*lum*lum, smoothstep(1. - 2.*u_accent - .45, 1. - 2.*u_accent + .45, snoise(q*.5 - u_time*.1)));
     m = clamp(m + u_light*max(0., -n.y)*.28, 0., 1.)*(1. - .38*max(0., n.y));
+#ifdef LOOK
+    m = look(Spot(p, q, p/u_size, h, 1. - smoothstep(0., max(u_metal, 3.)*.9, h), n, u_time*1.6, false));
+#endif
     o = vec4(m*a, a) + o*(1. - a);
   }
   fragColor = o*clamp(edge + .5, 0., 1.);
@@ -193,14 +198,14 @@ function getShared(): Shared | null {
   return shared;
 }
 
-function programFor(s: Shared, kind: WaveKind) {
-  const known = s.programs.get(kind.glsl);
+function programFor(s: Shared, kind: WaveKind, look: number) {
+  const known = s.programs.get(look + kind.glsl);
   if (known) return known;
   const { gl } = s;
-  const program = linkProgram(gl, compileShader(gl, gl.VERTEX_SHADER, LIQUID_VERT), compileShader(gl, gl.FRAGMENT_SHADER, FRAG_HEAD + kind.glsl + FRAG_MAIN));
+  const program = linkProgram(gl, compileShader(gl, gl.VERTEX_SHADER, LIQUID_VERT), compileShader(gl, gl.FRAGMENT_SHADER, withLook(FRAG_HEAD + kind.glsl + FRAG_MAIN, look)));
   const at = new Map<string, WebGLUniformLocation | null>();
   const made = { program, u: (name: string) => { if (!at.has(name)) at.set(name, gl.getUniformLocation(program, name)); return at.get(name) ?? null; } };
-  s.programs.set(kind.glsl, made);
+  s.programs.set(look + kind.glsl, made);
   return made;
 }
 
@@ -249,7 +254,7 @@ export class WavePicture {
   static create(canvas: HTMLCanvasElement, setup: WaveSetup): WavePicture | null {
     const s = getShared();
     if (!s) return null;
-    try { programFor(s, setup.kind); } catch (e) { console.warn('[liquid] wave unavailable', e); return null; }
+    try { programFor(s, setup.kind, lookOf(setup.material)); } catch (e) { console.warn('[liquid] wave unavailable', e); return null; }
     return new WavePicture(canvas, setup, s);
   }
   private constructor(readonly canvas: HTMLCanvasElement, readonly setup: WaveSetup, private readonly s: Shared) {
@@ -310,7 +315,7 @@ export class WavePicture {
     const w = canvas.width, h = canvas.height;
     if (buffer.width < w) buffer.width = w;
     if (buffer.height < h) buffer.height = h;
-    const { program, u } = programFor(this.s, setup.kind);
+    const { program, u } = programFor(this.s, setup.kind, lookOf(m));
     // biome-ignore lint/correctness/useHookAtTopLevel: WebGL method, not a React hook
     gl.useProgram(program);
     gl.viewport(0, 0, w, h);
@@ -328,6 +333,7 @@ export class WavePicture {
       u_power: power, u_metal: 24 * this.unit * (setup.metal ?? 1), u_lean: this.turn ? ease(clamp01(k / 0.09)) * ease(clamp01((0.34 - k) / 0.22)) : 0, u_rim: rim, u_radius: setup.radius ?? 0,
       u_accent: m.accent ? m.accentAmount ?? 0.6 : 0, u_dispersion: m.dispersion, u_softness: m.softness,
     })) gl.uniform1f(u(name), v);
+    setLook(gl, u, m);
     gl.uniform1i(u('u_turn'), this.turn ? 1 : 0);
     gl.uniform1i(u('u_cover'), this.cover ? 1 : 0);
     gl.uniform1i(u('u_whole'), setup.kind.whole ? 1 : 0);
