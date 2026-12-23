@@ -1,9 +1,9 @@
 {
   "name": "metal-fx",
-  "version": "2.0.10",
-  "description": "Liquid metal shader effects for React: rings, buttons, metal text and badges, with glow, proximity reflections and cursor light (v2 \u2014 Paper Shaders liquidMetal engine)",
+  "version": "2.1.0-liquid.0",
+  "description": "Liquid metal shader effects for React: rings, buttons, metal text and badges, with glow, proximity reflections and cursor light (v2 — Paper Shaders liquidMetal engine)",
   "type": "module",
-  "main": "dist/index.cjs.js",
+  "main": "dist/index.cjs",
   "module": "dist/index.es.js",
   "types": "dist/index.d.ts",
   "exports": {
@@ -14,7 +14,7 @@
       },
       "require": {
         "types": "./dist/index.d.ts",
-        "default": "./dist/index.cjs.js"
+        "default": "./dist/index.cjs"
       }
     }
   },
@@ -22,6 +22,7 @@
     "dist",
     "NOTICE",
     "LICENSE",
+    "LICENSE-APACHE",
     "README.md"
   ],
   "sideEffects": false,
@@ -30,6 +31,7 @@
     "build": "vite build",
     "build:playground": "vite build --config vite.config.playground.ts",
     "build:demo": "vite build --config vite.config.demo.ts",
+    "build:liquid": "vite build --config vite.config.liquid.ts",
     "deploy": "npm run build:demo && wrangler pages deploy dist-demo --project-name metal-fx-playground",
     "typecheck": "tsc --noEmit",
     "prepublishOnly": "npm run build"
@@ -74,5 +76,6 @@
   "bugs": {
     "url": "https://github.com/Jakubantalik/metal-fx/issues"
   },
-  "homepage": "https://metal.jakubantalik.com"
+  "homepage": "https://metal.jakubantalik.com",
+  "private": true
 }

@@ -166,6 +166,38 @@ By default `MetalFx` reads the computed `border-radius` of the wrapped child eac
 </MetalFx>
 ```
 
+## Liquid components
+
+This fork adds parts whose shape is liquid as well as their surface: bodies that merge and split, move on springs, and come to rest.
+
+| Component | Use |
+| --- | --- |
+| `LiquidRing` | Metal rim around any element. `flowing={false}` slows it to a stop. |
+| `LiquidProgress` | Circular progress, or `value={null}` while the total is unknown. |
+| `LiquidBar` | Linear progress. Jumps throw a droplet ahead. |
+| `LiquidTabs` | One-of-many choice with arrow-key support. |
+| `LiquidSwitch` | On/off. |
+| `LiquidDrops` | Loose metal for empty and waiting states. |
+| `LiquidMark` | Any SVG path cast in metal. |
+
+```tsx
+import { LiquidProgress, LiquidRing, setLiquidConfig } from 'metal-fx';
+
+setLiquidConfig({ maxFlowing: 2 }); // optional: at most two surfaces flow at once
+
+<LiquidRing flowing={reading} material="silver" radius={8} thickness={1.5}>
+  <LiquidProgress label="Videos read" value={read / total} size={64} />
+</LiquidRing>
+```
+
+`material` is `silver`, `graphite`, `chromatic`, `gold` or your own `LiquidMaterial`, and is set per component. The `MetalFx` presets above are still shared by the whole page.
+
+- All liquid components share one WebGL2 context, separate from the `MetalFx` one.
+- A settled component requests no animation frames.
+- `prefers-reduced-motion` shows the finished state with no movement.
+- Without WebGL2, each part falls back to still CSS metal.
+- `useLiquidSurface` exposes the engine for your own shapes.
+
 ## License
 
 MIT &copy; [Jakub Antalik](https://github.com/Jakubantalik). See [LICENSE](./LICENSE).

@@ -81,3 +81,6 @@ export {
   resetReflectionOccluderConfig,
   type ReflectionOccluderConfig,
 } from './engine/reflection/paint';
+
+// Liquid components: merging bodies, springs and per-surface materials.
+export * from './liquid';

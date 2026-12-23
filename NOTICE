@@ -19,4 +19,13 @@ Specifically:
     It is vendored rather than imported because the package exposes it only
     through `ShaderMount`, which owns its own canvas and animation loop.
 
-No changes were made to either shader's source.
+No changes were made to either of those two shaders' source.
+
+  * src/liquid/shader.ts is a modified work: its banded chrome response and
+    channel dispersion are adapted from `liquidMetal`. The changes are listed
+    at the top of that file.
+
+The Apache License 2.0 is in LICENSE-APACHE. Paper Shaders' own NOTICE reads:
+
+  Powered by Paper Shaders:
+  https://shaders.paper.design
