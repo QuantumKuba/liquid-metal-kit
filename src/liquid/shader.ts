@@ -9,37 +9,10 @@
  * signed-distance field built from moving bodies that merge, surface normals
  * come from that field, and colours, flow and pointer dent are per surface.
  */
-export const MAX_BODIES = 10;
+export const MAX_BODIES = 24;
+export const MAX_STROKES = 4;
 
-export const LIQUID_VERT = `#version 300 es
-layout(location=0) in vec2 a_position;
-void main(){ gl_Position = vec4(a_position, 0., 1.); }`;
-
-export const LIQUID_FRAG = `#version 300 es
-precision highp float;
-uniform vec2 u_size;      // canvas, CSS px
-uniform float u_dpr;
-uniform float u_time;
-uniform int u_count;
-uniform vec4 u_box[${MAX_BODIES}];     // centre xy, half size xy (CSS px)
-uniform float u_radius[${MAX_BODIES}];
-uniform float u_merge;    // merge distance, CSS px
-uniform float u_outline;  // 0 = solid, else ring thickness in CSS px
-uniform vec4 u_fill;      // premultiplied fill inside an outline
-uniform vec4 u_arc;       // radius, thickness, start, sweep (radians)
-uniform vec4 u_dent;      // centre xy, displacement xy
-uniform float u_dentSize;
-uniform float u_bevel;
-uniform float u_pattern;  // CSS px per unit of reflection pattern
-uniform bool u_hasSdf;
-uniform sampler2D u_sdf;
-uniform vec3 u_light, u_dark;
-uniform float u_dispersion, u_repetition, u_softness, u_distortion;
-out vec4 fragColor;
-
-const float TAU = 6.28318530718;
-
-vec3 permute(vec3 x){ return mod(((x*34.)+1.)*x, 289.); }
+export const GLSL_NOISE = `vec3 permute(vec3 x){ return mod(((x*34.)+1.)*x, 289.); }
 float snoise(vec2 v){
   const vec4 C = vec4(.211324865405187,.366025403784439,-.577350269189626,.024390243902439);
   vec2 i = floor(v + dot(v, C.yy));
@@ -60,7 +33,56 @@ float snoise(vec2 v){
   return 130.*dot(m, g);
 }
 
-float smin(float a, float b, float k){
+`;
+export const GLSL_CHROME = `// One channel of the banded reflection: two thin streaks, then a long falloff.
+float chrome(float hi, float lo, float s, float blur){
+  float c = mix(lo, hi, smoothstep(0., 2.*blur, s));
+  c = mix(c, lo, smoothstep(.13, .13 + 2.*blur, s));
+  c = mix(c, hi, smoothstep(.20, .20 + 2.*blur, s));
+  float g = mix(hi, lo, smoothstep(0., 1., (s - .32) / .68));
+  return mix(c, g, smoothstep(.32, .32 + blur, s));
+}
+`;
+
+export const LIQUID_VERT = `#version 300 es
+layout(location=0) in vec2 a_position;
+void main(){ gl_Position = vec4(a_position, 0., 1.); }`;
+
+export const LIQUID_FRAG = `#version 300 es
+precision highp float;
+uniform vec2 u_size;      // canvas, CSS px
+uniform float u_dpr;
+uniform float u_time;
+uniform int u_count;
+uniform vec4 u_box[${MAX_BODIES}];     // centre xy, half size xy (CSS px)
+uniform float u_radius[${MAX_BODIES}];
+uniform float u_merge;    // merge distance, CSS px
+uniform float u_outline;  // 0 = solid, else ring thickness in CSS px
+uniform vec4 u_fill;      // premultiplied fill inside an outline
+uniform vec4 u_arc;       // radius, thickness, start, sweep (radians)
+uniform vec2 u_arcAt;     // arc centre
+uniform int u_strokes;
+uniform vec4 u_stroke[${MAX_STROKES}];  // line from xy to zw
+uniform float u_strokeR[${MAX_STROKES}];
+uniform vec4 u_frame;     // centre xy, half size xy of a metal frame
+uniform vec2 u_frameRT;   // corner radius, thickness (0 = no frame)
+uniform vec4 u_wave;      // origin xy, distance travelled, added thickness
+uniform vec3 u_swell;     // x, added thickness, spread
+uniform vec4 u_dent;      // centre xy, displacement xy
+uniform float u_dentSize;
+uniform float u_bevel;
+uniform float u_pattern;  // CSS px per unit of reflection pattern
+uniform bool u_hasSdf;
+uniform sampler2D u_sdf;
+uniform vec3 u_light, u_dark, u_accentA, u_accentB;
+uniform float u_accent;   // share of the metal the accents cover
+uniform float u_frameMerge;
+uniform float u_dispersion, u_repetition, u_softness, u_distortion;
+out vec4 fragColor;
+
+const float TAU = 6.28318530718;
+
+${GLSL_NOISE}float smin(float a, float b, float k){
   if (k <= 0.) return min(a, b);
   float h = max(k - abs(a - b), 0.) / k;
   return min(a, b) - h*h*k*.25;
@@ -88,7 +110,13 @@ float field(vec2 p){
   }
   float d = 1e4;
   if (u_hasSdf) d = texture(u_sdf, p / u_size).r;
-  if (u_arc.y > 0. && u_arc.w > 0.) d = min(d, arc(p - u_size*.5));
+  if (u_arc.y > 0. && u_arc.w > 0.) d = min(d, arc(p - u_arcAt));
+  for (int i = 0; i < ${MAX_STROKES}; i++) {
+    if (i >= u_strokes) break;
+    vec2 a = p - u_stroke[i].xy, b = u_stroke[i].zw - u_stroke[i].xy;
+    float t = clamp(dot(a, b) / max(dot(b, b), 1e-4), 0., 1.);
+    d = smin(d, length(a - b*t) - u_strokeR[i], u_merge);
+  }
   for (int i = 0; i < ${MAX_BODIES}; i++) {
     if (i >= u_count) break;
     d = smin(d, box(p - u_box[i].xy, u_box[i].zw, u_radius[i]), u_merge);
@@ -96,35 +124,37 @@ float field(vec2 p){
   return d;
 }
 float surface(float d){ return u_outline > 0. ? abs(d + u_outline*.5) - u_outline*.5 : d; }
-
-// One channel of the banded reflection: two thin streaks, then a long falloff.
-float chrome(float hi, float lo, float s, float blur){
-  float c = mix(lo, hi, smoothstep(0., 2.*blur, s));
-  c = mix(c, lo, smoothstep(.13, .13 + 2.*blur, s));
-  c = mix(c, hi, smoothstep(.20, .20 + 2.*blur, s));
-  float g = mix(hi, lo, smoothstep(0., 1., (s - .32) / .68));
-  return mix(c, g, smoothstep(.32, .32 + blur, s));
+// A rim whose thickness swells where a wave passes. It grows inwards only.
+float frame(vec2 p){
+  if (u_frameRT.y <= 0.) return 1e4;
+  float w = length(p - u_wave.xy) - u_wave.z, s = p.x - u_swell.x;
+  float t = u_frameRT.y + u_wave.w*exp(-w*w/1800.) + u_swell.y*exp(-s*s/(2.*u_swell.z*u_swell.z + 1e-4));
+  float d = box(p - u_frame.xy, u_frame.zw, u_frameRT.x);
+  return abs(d + t*.5) - t*.5;
 }
+float total(vec2 p){ return smin(surface(field(p)), frame(p), u_frameMerge); }
 
+${GLSL_CHROME}
 void main(){
   vec2 p = vec2(gl_FragCoord.x, u_size.y*u_dpr - gl_FragCoord.y) / u_dpr;
   float body = field(p);
-  float d = surface(body);
+  float rim = frame(p);
+  float d = smin(surface(body), rim, u_frameMerge);
   float a = clamp(.5 - d*u_dpr, 0., 1.);
   float inside = u_outline > 0. ? clamp(.5 - (body + u_outline*.5)*u_dpr, 0., 1.) : 0.;
   // Keep a margin: the derivative below needs valid neighbours at the edge.
   if (d*u_dpr > 3. && inside <= 0.) { fragColor = vec4(0.); return; }
 
   float e = u_hasSdf ? 1.5 : .75;
-  vec2 g = vec2(surface(field(p + vec2(e,0.))) - surface(field(p - vec2(e,0.))),
-                surface(field(p + vec2(0.,e))) - surface(field(p - vec2(0.,e)))) / (2.*e);
+  vec2 g = vec2(total(p + vec2(e,0.)) - total(p - vec2(e,0.)),
+                total(p + vec2(0.,e)) - total(p - vec2(0.,e))) / (2.*e);
   float gl = length(g);
   if (gl > 1.) g /= gl;
   float x = clamp(-d / u_bevel, 0., 1.);
   float tilt = 1. - x;                        // 1 at the rim, easing to 0 on the flat
   vec2 n = g * tilt * tilt * (3. - 2.*tilt);
   // A hairline is too thin to show a rounded profile; bands across it read as wobble.
-  n *= smoothstep(.5, 4., u_bevel);
+  n *= rim < surface(body) ? .12 : smoothstep(.5, 4., u_bevel);
   float nz = sqrt(max(0., 1. - dot(n, n)));
 
   vec2 q = p / u_pattern;
@@ -140,6 +170,17 @@ void main(){
   vec3 c = vec3(chrome(u_light.r, u_dark.r, sr, blur),
                 chrome(u_light.g, u_dark.g, sg, blur),
                 chrome(u_light.b, u_dark.b, sb, blur));
+  if (u_accent > 0.) {
+    // Two inks carried by slower, larger eddies than the reflection itself.
+    vec2 f = q*.55 + .35*vec2(noise, -noise) + vec2(-u_time*.07, u_time*.05);
+    float body_ = snoise(f), mixAB = smoothstep(-.35, .35, snoise(f*.8 + 7.3 - u_time*.04));
+    float cover = smoothstep(1. - 2.*u_accent - .45, 1. - 2.*u_accent + .45, body_ + .15*n.y);
+    vec3 ink = mix(u_accentA, u_accentB, mixAB);
+    float lum = dot(c, vec3(.2126, .7152, .0722));
+    c = mix(c, ink*(.3 + .85*lum) + .3*lum*lum*lum, cover);
+  }
+  // A hairline that went fully dark would look broken against a dark page.
+  if (rim < surface(body) || (u_outline > 0. && u_outline < 4.)) c = max(c, u_light*.3);
   // Overhead light: a lit top edge and a grounded lower one.
   c += u_light * max(0., -n.y) * .28;
   c *= 1. - .38 * max(0., n.y);

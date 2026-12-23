@@ -1,10 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { resolveMaterial, type LiquidMaterial, type LiquidMaterialName } from './materials';
 import { isLiquidSupported, LiquidSurface, type LiquidStep } from './surface';
 
 export type LiquidMaterialProp = LiquidMaterialName | LiquidMaterial;
 
-const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+/** The metal every liquid component below uses unless it is given its own `material`. */
+export const LiquidTheme = createContext<LiquidMaterialProp>('silver');
+
+export const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 /**
  * Drive one liquid surface on a canvas that fills `host` plus `bleed` px each
@@ -17,7 +20,8 @@ export function useLiquidSurface(
   canvas: RefObject<HTMLCanvasElement | null>,
   opts: { step: LiquidStep; material?: LiquidMaterialProp; flowing?: boolean; bleed?: number; onResize?: (surface: LiquidSurface) => void }
 ): { surface: RefObject<LiquidSurface | null>; fallback: boolean } {
-  const { material = 'silver', flowing = true, bleed = 0 } = opts;
+  const themed = useContext(LiquidTheme);
+  const { material = themed, flowing = true, bleed = 0 } = opts;
   const surface = useRef<LiquidSurface | null>(null);
   const latest = useRef(opts);
   latest.current = opts;
@@ -28,7 +32,7 @@ export function useLiquidSurface(
     if (!el || !cv) return;
     if (!isLiquidSupported()) { setFallback(true); return; }
     const s = new LiquidSurface(cv, (dt, self) => latest.current.step(dt, self), latest.current.flowing ?? true);
-    s.material = resolveMaterial(latest.current.material);
+    s.material = resolveMaterial(latest.current.material ?? themed);
     surface.current = s;
     // offsetWidth, not getBoundingClientRect: a parent's transform must not change the size.
     const measure = () => {

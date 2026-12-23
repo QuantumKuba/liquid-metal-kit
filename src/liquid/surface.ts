@@ -7,7 +7,7 @@
  * nothing until it is woken.
  */
 import { compileShader, linkProgram } from '../engine/shaders';
-import { LIQUID_FRAG, LIQUID_VERT, MAX_BODIES } from './shader';
+import { LIQUID_FRAG, LIQUID_VERT, MAX_BODIES, MAX_STROKES } from './shader';
 import { LIQUID_MATERIALS, type LiquidMaterial } from './materials';
 import { Spring } from './spring';
 
@@ -22,7 +22,18 @@ export interface LiquidShape {
   outline: number;
   /** Colour inside an outline, RGBA 0..1. */
   fill: readonly [number, number, number, number];
-  arc: { radius: number; thickness: number; start: number; sweep: number } | null;
+  /** Angles in radians, clockwise from the top. Centred on the canvas unless `x` and `y` are given. */
+  arc: { radius: number; thickness: number; start: number; sweep: number; x?: number; y?: number } | null;
+  /** Round-ended lines that merge with the bodies. */
+  strokes: Array<{ x1: number; y1: number; x2: number; y2: number; radius: number }>;
+  /** A metal rim drawn beside the bodies without merging. Centre and full size. */
+  frame: { x: number; y: number; w: number; h: number; radius: number; thickness: number } | null;
+  /** Distance at which bodies flow into the frame, CSS px. */
+  frameMerge: number;
+  /** Ring-shaped wave thickening the frame as it passes. */
+  wave: { x: number; y: number; distance: number; height: number } | null;
+  /** Standing swell of the frame around `x`. */
+  swell: { x: number; height: number; spread: number } | null;
   dent: { x: number; y: number; dx: number; dy: number; size: number } | null;
   /** Width of the rounded shoulder, CSS px. */
   bevel: number;
@@ -114,12 +125,14 @@ function wakeHeld(): void {
 
 export class LiquidSurface {
   readonly shape: LiquidShape = {
-    bodies: [], merge: 0, outline: 0, fill: [0, 0, 0, 0], arc: null, dent: null, bevel: 6, pattern: 60, sdf: null,
+    bodies: [], merge: 0, outline: 0, fill: [0, 0, 0, 0], arc: null, strokes: [], frame: null, frameMerge: 0, wave: null, swell: null, dent: null, bevel: 6, pattern: 60, sdf: null,
   };
   material: LiquidMaterial = LIQUID_MATERIALS.silver;
   width = 0;
   height = 0;
   visible = true;
+  /** Lowers this surface's resolution below the shared cap, for very large ones. */
+  maxDpr = Number.POSITIVE_INFINITY;
   texture: WebGLTexture | null = null;
   private textureData: Float32Array | null = null;
   private readonly ctx: CanvasRenderingContext2D | null;
@@ -190,7 +203,7 @@ export class LiquidSurface {
     const ctx = this.ctx;
     if (!g || g.lost || !ctx) return;
     const { gl, u } = g;
-    const dpr = Math.min(config.maxDpr, window.devicePixelRatio || 1);
+    const dpr = Math.min(config.maxDpr, this.maxDpr, window.devicePixelRatio || 1);
     const w = Math.max(1, Math.round(this.width * dpr)), h = Math.max(1, Math.round(this.height * dpr));
     if (g.canvas.width < w) g.canvas.width = w;
     if (g.canvas.height < h) g.canvas.height = h;
@@ -214,12 +227,32 @@ export class LiquidSurface {
     const [fr, fg, fb, fa] = s.fill;
     gl.uniform4f(u('u_fill'), fr * fa, fg * fa, fb * fa, fa);
     gl.uniform4f(u('u_arc'), s.arc?.radius ?? 0, s.arc?.thickness ?? 0, s.arc?.start ?? 0, s.arc?.sweep ?? 0);
+    gl.uniform2f(u('u_arcAt'), s.arc?.x ?? this.width / 2, s.arc?.y ?? this.height / 2);
+    const lines = Math.min(MAX_STROKES, s.strokes.length);
+    const ends = new Float32Array(MAX_STROKES * 4), widths = new Float32Array(MAX_STROKES);
+    for (let i = 0; i < lines; i++) {
+      const l = s.strokes[i];
+      ends.set([l.x1, l.y1, l.x2, l.y2], i * 4);
+      widths[i] = l.radius;
+    }
+    gl.uniform1i(u('u_strokes'), lines);
+    gl.uniform4fv(u('u_stroke'), ends);
+    gl.uniform1fv(u('u_strokeR'), widths);
+    const f = s.frame;
+    gl.uniform4f(u('u_frame'), f?.x ?? 0, f?.y ?? 0, (f?.w ?? 0) / 2, (f?.h ?? 0) / 2);
+    gl.uniform2f(u('u_frameRT'), f?.radius ?? 0, f?.thickness ?? 0);
+    gl.uniform4f(u('u_wave'), s.wave?.x ?? 0, s.wave?.y ?? 0, s.wave?.distance ?? 0, s.wave?.height ?? 0);
+    gl.uniform3f(u('u_swell'), s.swell?.x ?? 0, s.swell?.height ?? 0, s.swell?.spread ?? 1);
     gl.uniform4f(u('u_dent'), s.dent?.x ?? 0, s.dent?.y ?? 0, s.dent?.dx ?? 0, s.dent?.dy ?? 0);
     gl.uniform1f(u('u_dentSize'), s.dent?.size ?? 0);
     gl.uniform1f(u('u_bevel'), Math.max(0.5, s.bevel));
     gl.uniform1f(u('u_pattern'), Math.max(1, s.pattern));
     gl.uniform3fv(u('u_light'), m.light as unknown as Float32List);
     gl.uniform3fv(u('u_dark'), m.dark as unknown as Float32List);
+    gl.uniform3fv(u('u_accentA'), (m.accent?.[0] ?? m.light) as unknown as Float32List);
+    gl.uniform3fv(u('u_accentB'), (m.accent?.[1] ?? m.light) as unknown as Float32List);
+    gl.uniform1f(u('u_accent'), m.accent ? m.accentAmount ?? 0.6 : 0);
+    gl.uniform1f(u('u_frameMerge'), s.frameMerge);
     gl.uniform1f(u('u_dispersion'), m.dispersion);
     gl.uniform1f(u('u_repetition'), m.repetition);
     gl.uniform1f(u('u_softness'), m.softness);
@@ -244,6 +277,11 @@ export class LiquidSurface {
     // GL's origin is bottom-left, so this surface sits at the bottom of the buffer.
     ctx.drawImage(g.canvas as CanvasImageSource, 0, g.canvas.height - h, w, h, 0, 0, w, h);
   }
+}
+
+/** Draws every visible surface at once, for a picture of the page right after it changed. */
+export function renderLiquidNow(): void {
+  for (const s of surfaces) { s.wake(); s.advance(0, false); s.wake(); }
 }
 
 function tick(now: number): void {

@@ -173,12 +173,26 @@ This fork adds parts whose shape is liquid as well as their surface: bodies that
 | Component | Use |
 | --- | --- |
 | `LiquidRing` | Metal rim around any element. `flowing={false}` slows it to a stop. |
+| `LiquidSearch` | Search field. The glass sheds a drop that becomes the caret, and turns into a spinner while `searching`. |
 | `LiquidProgress` | Circular progress, or `value={null}` while the total is unknown. |
 | `LiquidBar` | Linear progress. Jumps throw a droplet ahead. |
 | `LiquidTabs` | One-of-many choice with arrow-key support. |
 | `LiquidSwitch` | On/off. |
 | `LiquidDrops` | Loose metal for empty and waiting states. |
 | `LiquidMark` | Any SVG path cast in metal. |
+| `LiquidButton` | Sinks under a press, stretches when dragged. Return a promise from `onClick` and a bead runs round it until it settles. |
+| `LiquidActionButton` | One async action. Its arrow is a separate drop that melts in. `flood` turns the page afterwards. |
+| `LiquidButtonGroup`, `…Item`, `…Separator` | Related actions in one body. |
+| `LiquidBadge` | Small label; `run` moves the text through it. |
+| `LiquidCard` | Pane whose rim leans to the pointer. |
+| `LiquidCheckbox`, `LiquidSlider`, `LiquidInput`, `LiquidSelect` | Form fields. |
+| `LiquidSlideToConfirm` | Pull the drop to the end to run one deliberate action. |
+| `LiquidCounter` | Digits roll to a new number. |
+| `LiquidMenu`, `LiquidPopover`, `LiquidDialog` | Panels that well out of what was pressed. Menus take checks, choices and submenus. |
+| `LiquidAccordion` | Rows share one body; the open one pulls free. |
+| `LiquidToaster`, `liquidToast()` | Toasts that ripple the whole page as they arrive. |
+| `LiquidTabBar`, `LiquidCarousel`, `LiquidDateReel` | Navigation, slides, and date or time wheels. |
+| `floodPage()`, `ripplePage()` | The page-wide effects on their own. |
 
 ```tsx
 import { LiquidProgress, LiquidRing, setLiquidConfig } from 'metal-fx';
@@ -190,7 +204,33 @@ setLiquidConfig({ maxFlowing: 2 }); // optional: at most two surfaces flow at on
 </LiquidRing>
 ```
 
-`material` is `silver`, `graphite`, `chromatic`, `gold` or your own `LiquidMaterial`, and is set per component. The `MetalFx` presets above are still shared by the whole page.
+### Your own metal
+
+```tsx
+import { LIQUID_ACCENTS, LiquidTheme, liquidMetal } from 'metal-fx';
+
+const metal = liquidMetal({ metal: 'graphite', accent: ['#19e6b1', '#5b6cff'], accentAmount: 0.45 });
+
+<LiquidTheme.Provider value={metal}>…</LiquidTheme.Provider>
+```
+
+`accent` takes one or two hex colours that run through the metal like ink. `LIQUID_ACCENTS` has ready-made pairs: `aurora`, `ember`, `ocean`, `orchid`, `acid`. Panels and text follow the CSS properties `--liquid-panel` (hex), `--liquid-ink`, `--liquid-soft`, `--liquid-line` and `--liquid-danger`, set on `.lm`; the defaults are for a dark page.
+
+### Moving the whole page
+
+```tsx
+import { flushSync } from 'react-dom';
+import { floodPage, liquidToast, LiquidToaster } from 'metal-fx';
+
+<LiquidToaster />                                  // once, anywhere
+liquidToast('Transcript ready', { description: '6,120 words' });
+
+floodPage({ from: button, work: loadNextPage(), change: () => flushSync(() => setPage('next')) });
+```
+
+The page leans in, then a crest of metal crosses the screen, bending and blurring what it passes. `change` always runs exactly once, also where nothing can play. What bends is a picture of the page, painted to a canvas: images from other origins without CORS, `::before` and `::after` are missing from it while the crest passes.
+
+`material` is `silver`, `graphite`, `chromatic`, `gold` or your own `LiquidMaterial`, and is set per component or by `LiquidTheme`. The `MetalFx` presets above are still shared by the whole page.
 
 - All liquid components share one WebGL2 context, separate from the `MetalFx` one.
 - A settled component requests no animation frames.

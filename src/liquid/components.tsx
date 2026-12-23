@@ -7,17 +7,17 @@ import { Spring } from './spring';
 import { prefersReducedMotion, type LiquidSurface } from './surface';
 import { useLiquidSurface, type LiquidMaterialProp } from './useLiquidSurface';
 
-const TAU = Math.PI * 2;
-const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
+export const TAU = Math.PI * 2;
+export const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 /** Still metal for browsers without WebGL2. */
-const CSS_METAL = 'linear-gradient(115deg,#f4f5f7 0%,#8b8f97 22%,#e6e8ec 38%,#5d6168 58%,#c9ccd2 78%,#7c8088 100%)';
+export const CSS_METAL = 'linear-gradient(115deg,#f4f5f7 0%,#8b8f97 22%,#e6e8ec 38%,#5d6168 58%,#c9ccd2 78%,#7c8088 100%)';
 
-const canvasStyle = (bleed: number): CSSProperties => ({
+export const canvasStyle = (bleed: number): CSSProperties => ({
   position: 'absolute', left: -bleed, top: -bleed,
   width: `calc(100% + ${2 * bleed}px)`, height: `calc(100% + ${2 * bleed}px)`, pointerEvents: 'none',
 });
 /** Ring-shaped CSS mask for the fallback. */
-const ringMask = (t: number): CSSProperties => ({
+export const ringMask = (t: number): CSSProperties => ({
   padding: t, WebkitMask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)', WebkitMaskComposite: 'xor',
   mask: 'linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)',
 });
@@ -37,7 +37,7 @@ export interface LiquidRingProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 /** A metal rim around anything: a card, a field, an avatar. */
-export function LiquidRing({ children, flowing = true, material = 'silver', thickness = 1.5, radius = 8, interactive = true, style, ...rest }: LiquidRingProps) {
+export function LiquidRing({ children, flowing = true, material, thickness = 1.5, radius = 8, interactive = true, style, ...rest }: LiquidRingProps) {
   const host = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const bleed = 14;
   const dent = useRef({ x: 0, y: 0, dx: new Spring(0, 260, 13), dy: new Spring(0, 260, 13) }).current;
@@ -102,7 +102,7 @@ export interface LiquidProgressProps extends Omit<HTMLAttributes<HTMLDivElement>
 }
 
 /** Circular progress. A bead of metal leads the arc, then the ring closes and settles. */
-export function LiquidProgress({ value, size = 64, thickness = 5, material = 'silver', track = 'rgba(128,132,140,.22)', label, children, style, ...rest }: LiquidProgressProps) {
+export function LiquidProgress({ value, size = 64, thickness = 5, material, track = 'rgba(128,132,140,.22)', label, children, style, ...rest }: LiquidProgressProps) {
   const host = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const bleed = Math.ceil(thickness);
   const p = useRef({ sweep: new Spring(clamp01(value ?? 0), 70, 11), bead: new Spring(0, 160, 13), spin: 0 }).current;
@@ -160,7 +160,7 @@ export interface LiquidBarProps extends Omit<HTMLAttributes<HTMLDivElement>, 'ch
 }
 
 /** Linear progress. Jumps throw a droplet ahead that the bar then swallows. */
-export function LiquidBar({ value, height = 8, material = 'silver', track = 'rgba(128,132,140,.22)', label, style, ...rest }: LiquidBarProps) {
+export function LiquidBar({ value, height = 8, material, track = 'rgba(128,132,140,.22)', label, style, ...rest }: LiquidBarProps) {
   const host = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const bleed = Math.ceil(height * 0.75);
   const v = clamp01(value);
@@ -211,7 +211,7 @@ export interface LiquidTabsProps<T extends string> extends Omit<HTMLAttributes<H
 }
 
 /** One-of-many choice. The metal frame stretches, necks and pulls itself across. */
-export function LiquidTabs<T extends string>({ options, value, onChange, label, material = 'silver', thickness = 1.5, radius = 6, fill = [1, 1, 1, 0.07], style, ...rest }: LiquidTabsProps<T>) {
+export function LiquidTabs<T extends string>({ options, value, onChange, label, material, thickness = 1.5, radius = 6, fill = [1, 1, 1, 0.07], style, ...rest }: LiquidTabsProps<T>) {
   const host = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const items = useRef<Array<HTMLButtonElement | null>>([]);
   const bleed = 6;
@@ -281,7 +281,7 @@ export interface LiquidSwitchProps extends Omit<ButtonHTMLAttributes<HTMLButtonE
 }
 
 /** On/off. The knob is a drop of metal that stretches as it crosses. */
-export function LiquidSwitch({ checked, onChange, label, size = 26, material = 'silver', style, ...rest }: LiquidSwitchProps) {
+export function LiquidSwitch({ checked, onChange, label, size = 26, material, style, ...rest }: LiquidSwitchProps) {
   const host = useRef<HTMLButtonElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const bleed = 4, width = Math.round(size * 1.75);
   const at = checked ? 1 : 0;
@@ -331,7 +331,7 @@ export interface LiquidDropsProps extends Omit<HTMLAttributes<HTMLDivElement>, '
 }
 
 /** Loose drops of metal that wander, join and split. For empty and waiting states. */
-export function LiquidDrops({ count = 6, active = true, material = 'silver', interactive = true, style, ...rest }: LiquidDropsProps) {
+export function LiquidDrops({ count = 6, active = true, material, interactive = true, style, ...rest }: LiquidDropsProps) {
   const host = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const n = Math.max(1, Math.min(9, Math.round(count)));
   const sim = useRef({ t: 0, drops: [] as Array<{ x: number; y: number; vx: number; vy: number }>, pointer: null as { x: number; y: number } | null }).current;
@@ -424,7 +424,7 @@ export interface LiquidMarkProps extends Omit<HTMLAttributes<HTMLSpanElement>, '
 }
 
 /** Any SVG path cast in metal: a logo, an icon. The surface swells under the pointer. */
-export function LiquidMark({ path, viewBox, size = 48, material = 'silver', flowing = true, label, style, ...rest }: LiquidMarkProps) {
+export function LiquidMark({ path, viewBox, size = 48, material, flowing = true, label, style, ...rest }: LiquidMarkProps) {
   const host = useRef<HTMLSpanElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const [vw, vh] = viewBox, scale = size / vh, width = vw * scale, bleed = Math.ceil(size * 0.12);
   const push = useRef({ x: 0, y: 0, dx: new Spring(0, 150, 10), dy: new Spring(0, 150, 10), px: 0, py: 0 }).current;

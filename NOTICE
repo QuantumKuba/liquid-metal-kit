@@ -29,3 +29,34 @@ The Apache License 2.0 is in LICENSE-APACHE. Paper Shaders' own NOTICE reads:
 
   Powered by Paper Shaders:
   https://shaders.paper.design
+
+This product also includes software from liquid-glass
+(https://github.com/bilalgursen/liquid-glass), version 4.0.1 (581f1af):
+
+  * src/liquid/dom-snapshot.ts is copied verbatim.
+  * The set of components and the timing of the page lean and ripple in
+    src/liquid/page.ts follow it. That work credits glimm by Noman Ijaz
+    (https://glimm.dev, MIT) and Distortion Waves by Jakub Antalik
+    (https://libraries.dev/waves, MIT). No code of either is included here.
+
+  MIT License
+
+  Copyright (c) 2026 Bilal Abdullah Gürşen
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
