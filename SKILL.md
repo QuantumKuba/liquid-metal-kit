@@ -8,7 +8,7 @@ license: Apache-2.0
 
 React components whose surfaces are liquid metal: they merge, stretch and come to rest. Works with React 18 and later. There is no stylesheet to import and no provider to set up.
 
-- Live preview: https://quantumkuba.github.io/liquid-metal-kit/
+- Docs with live previews: https://quantumkuba.github.io/liquid-metal-kit/docs/ (add `.md` to a page's address for plain Markdown, such as `docs/button.md`)
 - Source: https://github.com/QuantumKuba/liquid-metal-kit
 
 ## Install
@@ -133,7 +133,7 @@ All take `material`, and `className` and `style` unless noted. Defaults are in b
 </LiquidActionButton>
 ```
 
-`onActionError`, `resetAfter` ms [2200, 0 stays done], `resetKey` returns it to the start, `icon`, `size` [lg], `flood={{ change, from }}` turns the page once the action succeeds.
+`onActionError`, `resetAfter` ms [2200, 0 stays done], `resetKey` returns it to the start, `icon`, `size` [lg], `flood={{ change, from, wave }}` turns the page once the action succeeds.
 
 ### LiquidButtonGroup
 
@@ -423,6 +423,8 @@ export function nudge(x: number, y: number) {
   ripplePage({ x, y }, { metal: 0 }); // bends the page and changes nothing
 }
 ```
+
+Add `wave: 'sweep'`, or any other wave of `LiquidWave`, to turn the page with that wave instead of the plain flood. `flood={{ change, wave: 'sweep' }}` on `LiquidActionButton` and `LiquidSlideToConfirm` does the same.
 
 `change` always runs exactly once, also where nothing can play. `from` is an element, a point or a side [top]. `work` is waited for first. `material`, `duration`.
 

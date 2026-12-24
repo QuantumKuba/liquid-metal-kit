@@ -2,6 +2,76 @@
 
 > Liquid metal components for React: buttons, menus, toasts, progress, view transitions and logo effects that flow, merge and bend the page. WebGL2, no runtime dependencies.
 
-- [Agent skill](https://quantumkuba.github.io/liquid-metal-kit/SKILL.md): how to install it, which component to use when, and every prop with an example
-- [Package](https://www.npmjs.com/package/liquid-metal-kit): npm install liquid-metal-kit
+- [Agent skill](https://quantumkuba.github.io/liquid-metal-kit/SKILL.md): one file with the rules, which part to use when, and every prop with an example
 - [Source](https://github.com/QuantumKuba/liquid-metal-kit)
+
+## Get started
+
+- [Introduction](https://quantumkuba.github.io/liquid-metal-kit/docs/introduction.md): React components whose surfaces are liquid metal. They merge, stretch, pinch off and come to rest.
+- [Installation](https://quantumkuba.github.io/liquid-metal-kit/docs/installation.md): Add the package, or copy the source into your project and make it yours.
+- [Building a screen](https://quantumkuba.github.io/liquid-metal-kit/docs/building-a-screen.md): How the parts fit together in a real form, and the few habits that keep it calm.
+- [For AI agents](https://quantumkuba.github.io/liquid-metal-kit/docs/ai-agents.md): One skill file tells a coding agent which part to use when, every prop, and the mistakes to avoid.
+
+## Look
+
+- [Metal and colour](https://quantumkuba.github.io/liquid-metal-kit/docs/metal-and-colour.md): Four metals, any two accent colours, and three effects that every part can wear.
+- [Light and dark](https://quantumkuba.github.io/liquid-metal-kit/docs/light-and-dark.md): Panels and text follow five CSS variables. The kit starts out dark.
+- [Performance](https://quantumkuba.github.io/liquid-metal-kit/docs/performance.md): What the kit costs, and the two settings that lower it.
+
+## Actions
+
+- [Button](https://quantumkuba.github.io/liquid-metal-kit/docs/button.md): A button with weight. It sinks under a press, stretches when you drag it, and shows by itself that it is busy.
+- [Action button](https://quantumkuba.github.io/liquid-metal-kit/docs/action-button.md): One async action with its stages. The arrow floats beside it as a drop of its own, and melts in when pressed.
+- [Slide to confirm](https://quantumkuba.github.io/liquid-metal-kit/docs/slide-to-confirm.md): Pull the drop to the end to go through with it. Let go early and the metal runs back.
+- [Button group](https://quantumkuba.github.io/liquid-metal-kit/docs/button-group.md): A few related actions in one body of metal that swells under the pointer.
+- [Menu](https://quantumkuba.github.io/liquid-metal-kit/docs/menu.md): Actions, checks, choices and submenus that well out of one button.
+
+## Fields
+
+- [Input](https://quantumkuba.github.io/liquid-metal-kit/docs/input.md): A text field. While it holds text, a drop pinches off its end, and pressing the drop clears it.
+- [Search](https://quantumkuba.github.io/liquid-metal-kit/docs/search.md): A search field whose magnifying glass sheds a drop that becomes the caret.
+- [Select](https://quantumkuba.github.io/liquid-metal-kit/docs/select.md): Choose one from a list that wells out of its field, with a filter for long lists.
+- [Checkbox](https://quantumkuba.github.io/liquid-metal-kit/docs/checkbox.md): A drop of metal wells up and fills the box, and the mark is cut into it.
+- [Switch](https://quantumkuba.github.io/liquid-metal-kit/docs/switch.md): On or off, at once. The knob is a drop that stretches as it crosses.
+- [Slider](https://quantumkuba.github.io/liquid-metal-kit/docs/slider.md): The thumb is the bulging end of the metal in the track. Move fast and it tears off for a moment.
+- [Date reel](https://quantumkuba.github.io/liquid-metal-kit/docs/date-reel.md): Date and time on wheels that turn like a drum, under a band of metal.
+
+## Moving around
+
+- [Tabs](https://quantumkuba.github.io/liquid-metal-kit/docs/tabs.md): Pick one of a few. The metal frame stretches, necks and pulls itself across.
+- [Tab bar](https://quantumkuba.github.io/liquid-metal-kit/docs/tab-bar.md): The main sections of an app in a floating bar, with a slug of metal under the current one.
+- [Accordion](https://quantumkuba.github.io/liquid-metal-kit/docs/accordion.md): Rows in one body of metal. The one you open pulls away from its neighbours.
+- [Carousel](https://quantumkuba.github.io/liquid-metal-kit/docs/carousel.md): Slides you drag, flick or step through, with a marker that stretches from dot to dot.
+
+## Surfaces
+
+- [Card](https://quantumkuba.github.io/liquid-metal-kit/docs/card.md): A pane with a metal rim that leans to the pointer, and a light that follows it.
+- [Ring](https://quantumkuba.github.io/liquid-metal-kit/docs/ring.md): A metal rim round anything, which flows while something is happening and rests when it is done.
+- [Popover](https://quantumkuba.github.io/liquid-metal-kit/docs/popover.md): A small surface that grows out of its button, for a few words or a field.
+- [Dialog](https://quantumkuba.github.io/liquid-metal-kit/docs/dialog.md): A pane that wells up from what was pressed, over a dimmed page.
+- [Toast](https://quantumkuba.github.io/liquid-metal-kit/docs/toast.md): A message that drips in from the edge while the whole page bends under it.
+
+## Status
+
+- [Progress ring](https://quantumkuba.github.io/liquid-metal-kit/docs/progress.md): Circular progress. A bead leads the arc, then the ring closes and settles.
+- [Progress bar](https://quantumkuba.github.io/liquid-metal-kit/docs/bar.md): Linear progress. A jump throws a droplet ahead, and the bar catches up with it.
+- [Badge](https://quantumkuba.github.io/liquid-metal-kit/docs/badge.md): A small label in metal. Longer news can run through it.
+- [Counter](https://quantumkuba.github.io/liquid-metal-kit/docs/counter.md): A number whose digits roll to their new value.
+- [Drops](https://quantumkuba.github.io/liquid-metal-kit/docs/drops.md): Loose metal that wanders, joins and splits, for empty and waiting moments.
+- [Mark](https://quantumkuba.github.io/liquid-metal-kit/docs/mark.md): Your logo or icon cast in metal, from its SVG path.
+
+## Motion
+
+- [Wave](https://quantumkuba.github.io/liquid-metal-kit/docs/wave.md): Two views in one place, and liquid metal that carries one into the other.
+- [Page turn](https://quantumkuba.github.io/liquid-metal-kit/docs/page-turn.md): The whole page turns behind liquid metal, as a flood or as one of the six waves.
+
+## Effects
+
+- [Heatmap](https://quantumkuba.github.io/liquid-metal-kit/docs/heatmap.md): Heat climbs through a logo, a word or a shape in bands, and glows past its edge.
+- [Molten](https://quantumkuba.github.io/liquid-metal-kit/docs/molten.md): Hard chrome stripes that bend round the outline, with red and blue pulling apart.
+- [Gem smoke](https://quantumkuba.github.io/liquid-metal-kit/docs/gem-smoke.md): Coloured smoke curling inside a cut gem. A pointer stirs it, and a press puffs it.
+- [Effects studio](https://quantumkuba.github.io/liquid-metal-kit/docs/effects-studio.md): Every setting of the three effects, on your own logo or word, with the code to copy.
+
+## Project
+
+- [Credits and licence](https://quantumkuba.github.io/liquid-metal-kit/docs/credits.md): Free to use, also in paid products. Keep the notice that says who made it.
