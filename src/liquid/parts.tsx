@@ -83,13 +83,23 @@ const CSS = `
 @media(prefers-reduced-motion:reduce){.lm,.lm *,.lm::backdrop{transition:none!important;animation-duration:.01s!important}.lm-marquee>span{animation:none!important}.lm-marquee>span+span{display:none}}
 `;
 
+const EARLY = ':where(html:not(:has(#liquid-metal-css)) .lm';
+/**
+ * What the build writes to styles.css, for pages rendered on a server. The property tells `useKitStyles` that it is there.
+ * Until JavaScript runs there is no metal, and dark text on a solid part could not be read: it gets the still look.
+ */
+export const PAGE_CSS = `:root{--liquid-metal-css:1}${CSS}${EARLY}-btn){border-radius:var(--lm-r);box-shadow:inset 0 0 0 1.5px #a9adb5}
+${EARLY}[data-solid]){background:${CSS_METAL};box-shadow:none}
+`;
+
 /** Adds the stylesheet once. Every rule can be overridden: colours through the --liquid-* properties. */
 export function useKitStyles(): void {
   useIsoLayoutEffect(() => {
     if (document.getElementById('liquid-metal-css')) return;
     const el = document.createElement('style');
     el.id = 'liquid-metal-css';
-    el.textContent = CSS;
+    // With styles.css on the page only the id is needed, as the sign that the kit has started.
+    if (!getComputedStyle(document.documentElement).getPropertyValue('--liquid-metal-css')) el.textContent = CSS;
     document.head.prepend(el);
   }, []);
 }

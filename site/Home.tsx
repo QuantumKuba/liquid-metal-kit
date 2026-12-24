@@ -49,7 +49,7 @@ export function Home() {
       <section className="band split">
         <div>
           <h2>Start with one part</h2>
-          <p>React 18 or later is all it needs. There is no stylesheet to import and no provider to set up.</p>
+          <p>React 18 or later is all it needs. There is no provider to set up, and only a server-rendered app imports a stylesheet.</p>
           <Install />
           <p>Would you rather own the code? <code>npx liquid-metal-kit add</code> copies the source into your project.</p>
           <p>Working with an AI agent? <a href={docHref('ai-agents')}>Give it the skill file</a> and it knows every part.</p>

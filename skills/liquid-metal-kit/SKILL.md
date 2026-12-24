@@ -6,7 +6,7 @@ license: Apache-2.0
 
 # Liquid metal kit
 
-React components whose surfaces are liquid metal: they merge, stretch and come to rest. Works with React 18 and later. There is no stylesheet to import and no provider to set up.
+React components whose surfaces are liquid metal: they merge, stretch and come to rest. Works with React 18 and later. There is no provider to set up, and no stylesheet to import unless the app renders on a server (rule 10).
 
 - Docs with live previews: https://quantumkuba.github.io/liquid-metal-kit/docs/ (add `.md` to a page's address for plain Markdown, such as `docs/button.md`)
 - Source: https://github.com/QuantumKuba/liquid-metal-kit
@@ -48,7 +48,8 @@ export function Save({ save }: { save: () => Promise<void> }) {
 7. **Wrap page changes in `flushSync`.** The new view must be in the DOM when the `change` callback of `floodPage`, or of a `flood` prop, returns.
 8. **Use solid metal sparingly.** One solid button per view; the rest `variant="outline"`. Let `flowing` follow real activity, so that metal rests when nothing is happening.
 9. **Next.js:** the npm package can be imported from server components, but handlers and state still need a client component. Copied source always needs `'use client'` in the file that imports it.
-10. **Do not add fallbacks.** Without WebGL2 the parts draw still CSS metal, and with reduced motion they hold still. Both are built in, and so is server rendering.
+10. **Server rendering: import the stylesheet.** In Next.js and other server-rendered apps, add `import 'liquid-metal-kit/styles.css'` to the root layout, before the app's own CSS. Without it, parts look like plain browser buttons until JavaScript runs. Copied source has the file as `styles.css` in its folder. Apps that render only in the browser do not need it.
+11. **Do not add fallbacks.** Without WebGL2 the parts draw still CSS metal, and with reduced motion they hold still. Both are built in.
 
 ## Which one to use
 

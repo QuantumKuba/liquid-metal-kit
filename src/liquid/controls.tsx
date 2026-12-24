@@ -268,7 +268,7 @@ export function LiquidBadge({ children, run = false, seconds = 9, variant = 'out
   useKitStyles();
   const metal = useMetal(material, variant === 'solid'), bleed = 4;
   return (
-    <span {...rest} className={`lm ${className}`} style={{ display: 'inline-flex', alignItems: 'center', height: 28, padding: run ? '0 4px' : '0 12px', width: run ? 170 : undefined, fontSize: 13, fontWeight: 550, borderRadius: 14, color: variant === 'solid' ? '#0b0d0e' : undefined, ['--lm-loop' as string]: `${seconds}s`, ...style }}>
+    <span {...rest} data-solid={variant === 'solid' ? '' : undefined} className={`lm ${className}`} style={{ display: 'inline-flex', alignItems: 'center', height: 28, padding: run ? '0 4px' : '0 12px', width: run ? 170 : undefined, fontSize: 13, fontWeight: 550, borderRadius: 14, color: variant === 'solid' ? '#0b0d0e' : undefined, ['--lm-loop' as string]: `${seconds}s`, ...style }}>
       <Metal material={metal} bleed={bleed} still={variant === 'solid' ? stillSolid(14) : stillPanel(14)}
         step={(_, s) => {
           const h = s.height - 2 * bleed, b = [{ x: s.width / 2, y: s.height / 2, w: s.width - 2 * bleed, h, radius: h / 2 }];

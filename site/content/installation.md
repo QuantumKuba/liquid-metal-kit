@@ -50,3 +50,14 @@ export function Save({ save }: { save: () => Promise<void> }) {
 ## With Next.js
 
 The package can be imported from a server component. State and handlers still need a client component, so a file with an `onClick` starts with `'use client'`. Copied source always needs `'use client'` in the file that imports it.
+
+The parts add their stylesheet when JavaScript starts. A page rendered on a server is on screen before that, so import the stylesheet in the root layout too, before your own CSS:
+
+```tsx app/layout.tsx
+import 'liquid-metal-kit/styles.css';
+import './globals.css';
+```
+
+The parts then have their shape from the first paint, and also without JavaScript. The same goes for any other server rendering. An app that renders only in the browser does not need the file.
+
+Copied source has the file as `styles.css` in its folder. It repeats the CSS in `liquid/parts.tsx`, so change both.
