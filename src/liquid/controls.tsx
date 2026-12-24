@@ -1,5 +1,5 @@
 import {
-  useContext, useEffect, useId, useRef, useState,
+  useContext, useEffect, useId, useRef, useState, useSyncExternalStore,
   type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type InputHTMLAttributes, type PointerEvent, type ReactNode,
 } from 'react';
 import { clamp01, LiquidRing, type LiquidRingProps } from './components';
@@ -420,7 +420,8 @@ export function LiquidSlider({ value, onChange, min = 0, max = 100, step = 1, la
           }} />
         <input type="range" aria-label={label} name={name} min={min} max={max} step={step} value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))}
           onPointerDown={() => hold(1)} onPointerUp={() => hold(0)} onPointerCancel={() => hold(0)}
-          onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) hold(0.8); }} onBlur={() => hold(0)}
+          onFocus={(e) => { const b = e.currentTarget.parentElement; if (b && e.currentTarget.matches(':focus-visible')) { hold(0.8); b.style.outline = '2px solid var(--liquid-ink)'; b.style.outlineOffset = '3px'; } }}
+          onBlur={(e) => { const b = e.currentTarget.parentElement; hold(0); if (b) b.style.outline = b.style.outlineOffset = ''; }}
           style={{ position: 'absolute', inset: '-8px 0', width: '100%', height: H + 16, margin: 0, opacity: 0, cursor: disabled ? 'not-allowed' : 'grab', touchAction: 'pan-y' }} />
       </div>
     </div>
@@ -727,6 +728,7 @@ export interface LiquidDateReelProps {
   style?: CSSProperties;
 }
 const two = (v: number) => String(v).padStart(2, '0');
+const never = () => () => {};
 
 function Reel({ label, options, index, onPick, spin }: { label: string; options: readonly string[]; index: number; onPick: (i: number) => void; spin: (speed: number) => void }) {
   const el = useRef<HTMLDivElement>(null), rest = useRef(0), last = useRef(0), want = useRef(index);
@@ -740,8 +742,8 @@ function Reel({ label, options, index, onPick, spin }: { label: string; options:
     }
   };
   const to = (i: number, smooth: boolean) => el.current?.scrollTo({ top: i * 40, behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' });
-  // biome-ignore lint/correctness/useExhaustiveDependencies: follows the value and the length only
-  useEffect(() => { if (want.current !== index || Math.abs((el.current?.scrollTop ?? 0) - index * 40) > 1) { to(index, want.current !== index && last.current !== 0); want.current = index; } turn(); }, [index, options.length]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: follows the value, its row and the length only
+  useEffect(() => { if (want.current !== index || Math.abs((el.current?.scrollTop ?? 0) - index * 40) > 1) { to(index, want.current !== index && last.current !== 0); want.current = index; } turn(); }, [index, options.length, options[index]]);
   useEffect(() => () => clearTimeout(rest.current), []);
   const pick = (i: number) => { const k = Math.max(0, Math.min(options.length - 1, i)); if (k !== index) { want.current = k; to(k, true); onPick(k); } };
   return (
@@ -766,7 +768,10 @@ function Reel({ label, options, index, onPick, spin }: { label: string; options:
 export function LiquidDateReel({ value, onChange, mode = 'date', years, minuteStep = 5, locale = 'en-GB', label, name, material, className = '', style }: LiquidDateReelProps) {
   useKitStyles();
   const bleed = 12, api = useRef<LiquidSurface | null>(null), p = useOnce(() => ({ s: new Spring(0, 170, 11) }));
-  const m = /^(?:(\d{4})-(\d\d)-(\d\d))?T?(?:(\d\d):(\d\d))?/.exec(value), today = new Date();
+  const m = /^(?:(\d{4})-(\d\d)-(\d\d))?T?(?:(\d\d):(\d\d))?/.exec(value);
+  // The server's day may not be the browser's, so hydration starts from a fixed one and today follows at once.
+  const now = useSyncExternalStore(never, () => new Date().setHours(0, 0, 0, 0), () => null);
+  const today = now === null ? new Date(Number(m?.[1] ?? 2000), 0, 1) : new Date(now);
   const [y, mo, d, h, mi] = [Number(m?.[1] ?? today.getFullYear()), Number(m?.[2] ?? today.getMonth() + 1), Number(m?.[3] ?? today.getDate()), Number(m?.[4] ?? 9), Number(m?.[5] ?? 0)];
   const [first, last] = years ?? [today.getFullYear() - 60, today.getFullYear() + 20];
   const days = new Date(y, mo, 0).getDate();
