@@ -234,3 +234,5 @@ footer p{margin-top:48px;max-width:80ch}
   .steps{margin-right:-10px}.top .tools a.tool{display:none}
 }
 @media(prefers-reduced-motion:no-preference){.shown .stage>*{animation:rise .3s cubic-bezier(.2,.8,.3,1)}@keyframes rise{from{opacity:0;transform:translateY(6px)}}}
+.sponsor{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:28px 48px}
+.sponsor p{margin-top:14px;font-size:17px}

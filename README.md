@@ -198,6 +198,10 @@ npm run build:site  # the website, in dist-site
 npm run deploy:site # puts that on the gh-pages branch, which GitHub Pages serves
 ```
 
+## Support the work
+
+The kit is free, also in paid products. If it helps yours, you can [sponsor it on GitHub](https://github.com/sponsors/QuantumKuba).
+
 ## Licence and credits
 
 Copyright 2026 Jakub Wojdan. Licensed under the [Apache License 2.0](LICENSE). Use it in anything, also commercially. If you pass on the kit, or something made from it, keep the licence and the credits in [NOTICE](NOTICE) with it.

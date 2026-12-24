@@ -6,6 +6,7 @@ import type { Meta, Page } from './build/content';
 
 export const BASE = import.meta.env.BASE_URL;
 export const REPO = 'https://github.com/QuantumKuba/liquid-metal-kit';
+export const SPONSOR = 'https://github.com/sponsors/QuantumKuba';
 export const FIRST = 'introduction';
 export type { Meta, Page };
 export type Route = { name: 'home' } | { name: 'docs'; page: Page } | { name: 'missing' };

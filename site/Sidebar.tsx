@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { LiquidTravel } from 'liquid-metal-kit';
-import { BASE, docHref, GROUPS, REPO, useSite } from './site';
+import { BASE, docHref, GROUPS, REPO, SPONSOR, useSite } from './site';
 
 /** Where the list was scrolled to, kept while pages change under it. */
 let scrolled = 0;
@@ -36,6 +36,7 @@ export function Sidebar() {
         <ul>
           <li><a href={REPO}>GitHub</a></li>
           <li><a href={`${REPO}/issues`}>Report a problem</a></li>
+          <li><a href={SPONSOR}>Sponsor</a></li>
           <li><a href={`${BASE}llms.txt`}>llms.txt</a></li>
         </ul>
       </section>

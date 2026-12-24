@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { LiquidDrops, LiquidSlideToConfirm } from 'liquid-metal-kit';
+import { LiquidButton, LiquidDrops, LiquidSlideToConfirm } from 'liquid-metal-kit';
 import { QUICK } from 'virtual:docs';
 import { Code, Install } from './Code';
 import { Icon } from './icons';
 import { Lab } from './Lab';
 import { PREVIEWS } from './previews';
-import { BASE, COMPONENTS, docHref, FIRST, GROUPS, REPO, useSite } from './site';
+import { BASE, COMPONENTS, docHref, FIRST, GROUPS, REPO, SPONSOR, useSite } from './site';
 
 export function Home() {
   const { ready, show } = useSite();
@@ -57,6 +57,13 @@ export function Home() {
         <Code {...QUICK} />
       </section>
 
+      <section className="band sponsor">
+        <div>
+          <h2>Keep it flowing</h2>
+          <p>The kit is free, also in paid products. If it helps your work, you can sponsor Jakub Wojdan on GitHub.</p>
+        </div>
+        <LiquidButton href={SPONSOR} size="lg" icon={<Icon name="heart" />}>Sponsor on GitHub</LiquidButton>
+      </section>
       <Footer />
     </main>
   );
@@ -86,7 +93,7 @@ function Footer() {
     <footer>
       <div className="maps">
         {GROUPS.map((g) => <div key={g.title}><h2>{g.title}</h2><ul>{g.pages.map((p) => <li key={p.slug}><a href={docHref(p.slug)}>{p.title}</a></li>)}</ul></div>)}
-        <div><h2>Elsewhere</h2><ul><li><a href={REPO}>GitHub</a></li><li><a href={`${BASE}llms.txt`}>llms.txt</a></li><li><a href={`${BASE}SKILL.md`}>Agent skill</a></li></ul></div>
+        <div><h2>Elsewhere</h2><ul><li><a href={REPO}>GitHub</a></li><li><a href={SPONSOR}>Sponsor</a></li><li><a href={`${BASE}llms.txt`}>llms.txt</a></li><li><a href={`${BASE}SKILL.md`}>Agent skill</a></li></ul></div>
       </div>
       <p>By Jakub Wojdan, under Apache 2.0. Built on metal-fx by Jakub Antalik and the shaders of Paper Design, with a set of parts that follows liquid-glass by Bilal Abdullah Gürşen. <a href={docHref('credits')}>All credits</a></p>
     </footer>

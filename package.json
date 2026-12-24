@@ -32,6 +32,7 @@
   "bugs": {
     "url": "https://github.com/QuantumKuba/liquid-metal-kit/issues"
   },
+  "funding": "https://github.com/sponsors/QuantumKuba",
   "license": "Apache-2.0 AND MIT",
   "author": "Jakub Wojdan (https://github.com/QuantumKuba)",
   "contributors": [
