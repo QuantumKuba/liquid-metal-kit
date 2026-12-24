@@ -1,0 +1,7 @@
+# Liquid metal kit
+
+> Liquid metal components for React: buttons, menus, toasts, progress, view transitions and logo effects that flow, merge and bend the page. WebGL2, no runtime dependencies.
+
+- [Agent skill](https://quantumkuba.github.io/liquid-metal-kit/SKILL.md): how to install it, which component to use when, and every prop with an example
+- [Package](https://www.npmjs.com/package/liquid-metal-kit): npm install liquid-metal-kit
+- [Source](https://github.com/QuantumKuba/liquid-metal-kit)
