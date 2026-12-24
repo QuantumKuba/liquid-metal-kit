@@ -1,12 +1,12 @@
 # Liquid metal kit
 
-React components made of liquid metal. They join, pinch off, stretch, and come to rest, in any metal and any colours you like.
+A React component library made of liquid metal. Its parts join, pinch off, stretch, and come to rest, in any metal and any colours you like.
 
 [![A wave of liquid metal carries one view into the next](docs/wave.webp)](https://quantumkuba.github.io/liquid-metal-kit/)
 
 **[Try it live](https://quantumkuba.github.io/liquid-metal-kit/)** · **[Docs](https://quantumkuba.github.io/liquid-metal-kit/docs/)** · [Install](#install) · [For AI agents](#use-it-with-an-ai-agent) · [Components](#components) · [Effects](#effects) · [Waves](#from-one-view-to-the-next) · [Your own metal](#your-own-metal) · [Licence and credits](#licence-and-credits)
 
-- Thirty parts: buttons, menus, dialogs, toasts, form fields, progress, navigation.
+- 27 animated components: buttons, menus, dialogs, toasts, form fields, progress, navigation.
 - Three logo effects and six view transitions, which any part can wear.
 - Real shapes with springs behind them, drawn with WebGL2. No runtime dependencies besides React 18 or later.
 - Works with a keyboard, a finger and a screen reader, and respects reduced motion.
