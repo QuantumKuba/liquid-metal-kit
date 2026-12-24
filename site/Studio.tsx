@@ -1,9 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
-import { Code } from './Start';
+import { Code } from './Code';
+import { useSite } from './site';
 import {
   gemSmoke, GEM_SMOKE_PRESETS, heatmap, HEATMAP_PRESETS, LiquidButton, LiquidGemSmoke, LiquidHeatmap, LiquidInput, LiquidMolten, LiquidSlider, LiquidTabs, molten, MOLTEN_PRESETS,
   type EffectShape, type GemSmokeSettings, type HeatmapSettings, type LiquidMaterial, type MoltenSettings,
-} from '../src/liquid';
+} from 'liquid-metal-kit';
 
 type Name = 'heatmap' | 'molten' | 'smoke';
 type Dial = readonly [key: string, label: string, min: number, max: number];
@@ -24,7 +25,8 @@ const title = (s: string) => s[0].toUpperCase() + s.slice(1);
 const six = (c: string) => (/^#[\da-f]{6}/i.test(c) ? c.slice(0, 7) : '#ffffff');
 
 /** Every effect with every setting, and one button that puts it on the whole kit. */
-export function Effects({ wearing, wear }: { wearing: boolean; wear: (m: LiquidMaterial | null) => void }) {
+export function Studio() {
+  const { worn, wear } = useSite(), wearing = worn !== null;
   const [name, setName] = useState<Name>('heatmap'), [preset, setPreset] = useState('default'), [mine, setMine] = useState<Record<string, number | string | readonly string[]>>({});
   const [source, setSource] = useState<Source>('mark'), [text, setText] = useState('Liquid'), [file, setFile] = useState<File | null>(null), [speed, setSpeed] = useState(1);
   const picker = useRef<HTMLInputElement>(null);
@@ -43,9 +45,7 @@ export function Effects({ wearing, wear }: { wearing: boolean; wear: (m: LiquidM
   const changed = Object.entries(mine).map(([k, v]) => (typeof v === 'string' ? `${k}="${v}"` : `${k}={${JSON.stringify(v)}}`));
   const code = [`<${{ heatmap: 'LiquidHeatmap', molten: 'LiquidMolten', smoke: 'LiquidGemSmoke' }[name]}`, fill, preset !== 'default' && `preset="${preset}"`, ...changed, speed !== 1 && `speed={${speed}}`, 'style={{ height: 320 }} />'].filter(Boolean).join('\n  ');
   return (
-    <div className="parts effects" id="effects">
-      <h2>Effects</h2>
-      <p>Three ways to fill a shape: your logo, a word, a picture or a ready shape. Any part on this page can wear them too.</p>
+    <div className="effects">
       <div className="ctl">
         <LiquidTabs label="Effect" value={name} onChange={(n) => apply(n, n === 'smoke' ? 'opal' : 'default', {})} options={[{ value: 'heatmap', label: 'Heatmap' }, { value: 'molten', label: 'Liquid metal' }, { value: 'smoke', label: 'Gem smoke' }]} />
         <span className="soft">{ABOUT[name]}</span>
@@ -80,7 +80,7 @@ export function Effects({ wearing, wear }: { wearing: boolean; wear: (m: LiquidM
           </div>
         </div>
       </div>
-      <details><summary>Code for this effect</summary><Code label="Code for this effect">{code}</Code></details>
+      <Code file="effect.tsx" raw={code} />
     </div>
   );
 }

@@ -18,6 +18,8 @@ import { resolveMaterial, type LiquidMaterial, type LiquidMaterialName } from '.
 import { GLSL_CHROME, GLSL_NOISE, LIQUID_VERT } from './shader';
 import { forgetFills } from './parts';
 import { prefersReducedMotion, renderLiquidNow } from './surface';
+import { LIQUID_WAVES, type LiquidWaveName } from './waves';
+import { WavePicture, type WaveKind } from './waves/core';
 
 const FRAG = `#version 300 es
 precision highp float;
@@ -278,15 +280,17 @@ class Run {
     this.waiting?.();
   };
 }
-let active: Run | null = null;
+/** What is playing over the page now. A turn is never cut short by a ripple. */
+let active: { readonly turn: boolean; end: () => void } | null = null;
 
 function begin(...a: [Point, Point, number, number, LiquidMaterial, ((el: Element) => boolean)?]): Run | null {
   if (typeof document === 'undefined' || document.hidden || prefersReducedMotion()) return null;
   const s = getStage();
   if (!s) return null;
   active?.end();
-  active = new Run(s, ...a);
-  return active;
+  const run = new Run(s, ...a);
+  active = run;
+  return run;
 }
 
 export interface RipplePageOptions {
@@ -331,6 +335,8 @@ export interface FloodPageOptions {
   material?: LiquidMaterialName | LiquidMaterial;
   /** Length of the crossing, ms. */
   duration?: number;
+  /** Turn the page with one of the waves of `LiquidWave` instead, such as `sweep`. It then starts from the side that wave usually does. */
+  wave?: LiquidWaveName | WaveKind;
 }
 
 const STYLE = `
@@ -343,12 +349,100 @@ const STYLE = `
 ::view-transition-old(liquid-flood){display:none}
 @keyframes liquid-hold{from{opacity:1}to{opacity:1}}`;
 
+const SIDES = { top: { x: 0, y: 1 }, bottom: { x: 0, y: -1 }, left: { x: 1, y: 0 }, right: { x: -1, y: 0 } } as const;
+
+/** `floodPage` with a wave: the wave paints a picture of the page, and the page itself is cut along its front. */
+async function wavePage(kind: WaveKind, { change, work, from, material, duration = kind.duration }: Omit<FloodPageOptions, 'wave'>): Promise<void> {
+  const still = typeof document === 'undefined' || document.hidden || prefersReducedMotion();
+  const canvas = still ? null : document.createElement('canvas');
+  let picture: WavePicture | null = null;
+  if (canvas) {
+    const width = innerWidth, height = innerHeight, start = from ?? (kind.from === 'press' ? { x: width / 2, y: height / 2 } : kind.from);
+    let at: Point, axis: Point = { x: 0, y: 0 };
+    if (typeof start === 'string') {
+      axis = SIDES[start];
+      at = { x: start === 'left' ? 0 : start === 'right' ? width : width / 2, y: start === 'top' ? 0 : start === 'bottom' ? height : height / 2 };
+    } else if ('getBoundingClientRect' in start) { const r = start.getBoundingClientRect(); at = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+    else at = start;
+    picture = WavePicture.create(canvas, { kind, width, height, at, axis, material: resolveMaterial(material) });
+  }
+  if (!canvas || !picture) { await work; await change(); return; }
+
+  const p = picture, root = document.documentElement, style = document.createElement('style');
+  let over = false, frame = 0, vt: ViewTransition | undefined, waiting: (() => void) | null = null;
+  const end = () => { over = true; waiting?.(); };
+  const mine = { turn: true, end };
+  const shoot = (slot: 0 | 1) => p.shoot(slot, document.body, undefined, { left: 0, top: 0 });
+  /** Runs on to `to`, or for as long as `held` says so. */
+  const play = (to: number, held?: () => boolean) => new Promise<void>((done) => {
+    let last = 0;
+    waiting = () => { cancelAnimationFrame(frame); waiting = null; done(); };
+    const tick = (now: number) => {
+      if (last) p.k = Math.min(to, p.k + Math.min(50, now - last) / duration);
+      last = now;
+      if (vt) root.style.setProperty('--liquid-cut', p.cut);
+      p.draw();
+      if (over || (p.k >= to && !held?.())) waiting?.(); else frame = requestAnimationFrame(tick);
+    };
+    if (over) waiting(); else frame = requestAnimationFrame(tick);
+  });
+  active?.end();
+  active = mine;
+  addEventListener('resize', end);
+  document.addEventListener('visibilitychange', end);
+  try {
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.setAttribute('data-liquid-skip', '');
+    canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483000;pointer-events:none;view-transition-name:liquid-flood';
+    shoot(0);
+    p.draw();
+    document.body.appendChild(canvas);
+    let pending = work !== undefined;
+    const settled = work?.finally(() => { pending = false; });
+    settled?.catch(() => {});
+    // The page leans in, and stays so for as long as the work takes.
+    await play(0.045, () => pending);
+    await settled;
+    if (over) { await change(); return; }
+    shoot(0); // it may have changed while it waited
+    const fresh = () => { forgetFills(); renderLiquidNow(); shoot(1); };
+    if (typeof document.startViewTransition === 'function') {
+      style.textContent = STYLE;
+      document.head.appendChild(style);
+      root.style.setProperty('--liquid-cut', p.cut);
+      vt = document.startViewTransition(async () => { await change(); fresh(); });
+      // The browser may refuse to animate; the page has still turned.
+      vt.finished.catch(() => {});
+      vt.ready.catch(() => {});
+      await vt.updateCallbackDone;
+      await vt.ready.catch(end);
+    } else {
+      p.cover = true;
+      p.draw();
+      await change();
+      fresh();
+    }
+    await play(1);
+  } finally {
+    removeEventListener('resize', end);
+    document.removeEventListener('visibilitychange', end);
+    if (active === mine) active = null;
+    canvas.remove();
+    p.destroy();
+    vt?.skipTransition();
+    style.remove();
+    root.style.removeProperty('--liquid-cut');
+  }
+}
+
 /**
  * Turns the page behind a flood of liquid metal. `change` always runs exactly
  * once, also where nothing can play. Resolves when the metal has left the
  * screen; rejects if `work` or `change` does.
  */
-export async function floodPage({ change, work, from = 'top', material, duration = 1500 }: FloodPageOptions): Promise<void> {
+export async function floodPage({ change, work, from: asked, material, duration: length, wave }: FloodPageOptions): Promise<void> {
+  if (wave) return wavePage(typeof wave === 'string' ? LIQUID_WAVES[wave] : wave, { change, work, from: asked, material, duration: length });
+  const from = asked ?? 'top', duration = length ?? 1500;
   const w = typeof window === 'undefined' ? 0 : innerWidth, h = typeof window === 'undefined' ? 0 : innerHeight;
   const sides = { top: [w / 2, 0, 0, 1], bottom: [w / 2, h, 0, -1], left: [0, h / 2, 1, 0], right: [w, h / 2, -1, 0] } as const;
   let at: Point, axis: Point = { x: 0, y: 0 };

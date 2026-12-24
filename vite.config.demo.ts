@@ -12,7 +12,6 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'demo/index.html'),
-        liquid: resolve(__dirname, 'demo/liquid.html'),
         paper: resolve(__dirname, 'demo/paper.html'),
       },
     },

@@ -1,0 +1,6 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "baseUrl": "..", "paths": { "liquid-metal-kit": ["src/liquid/index.ts"] }, "types": ["vite/client", "node"], "lib": ["ES2022", "DOM", "DOM.Iterable"], "target": "ES2022" },
+  "include": [".", "../vite.config.site.ts"],
+  "exclude": []
+}

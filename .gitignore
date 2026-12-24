@@ -16,4 +16,4 @@ ports/react-native/metal-fx-native/lib
 ports/react-native/example/build
 
 *.tgz
-dist-liquid
+dist-site

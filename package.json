@@ -69,13 +69,12 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "dev": "vite --config vite.config.demo.ts --open /liquid.html",
+    "dev": "vite --config vite.config.site.ts --open",
     "build": "vite build",
     "build:demo": "vite build --config vite.config.demo.ts",
-    "build:liquid": "vite build --config vite.config.liquid.ts",
     "build:site": "node scripts/build-site.mjs",
     "deploy:site": "npm run build:site && node scripts/deploy-site.mjs",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.copy.json && node scripts/check-skill.mjs",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.copy.json && tsc -p site/tsconfig.json && node scripts/check-skill.mjs",
     "prepublishOnly": "npm run typecheck && npm run build"
   },
   "peerDependencies": {
@@ -85,13 +84,17 @@
   "devDependencies": {
     "@paper-design/shaders": "^0.0.80",
     "@tailwindcss/vite": "^4.3.0",
+    "@types/node": "^22.20.8",
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",
     "@vitejs/plugin-react": "^4.2.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "marked": "^18.4.4",
+    "minisearch": "^7.3.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
+    "shiki": "^4.8.2",
     "tailwind-merge": "^3.6.0",
     "tailwindcss": "^4.3.0",
     "typescript": "^5.3.0",

@@ -70,7 +70,10 @@ const def: EffectDef<HeatmapSettings> = {
   },
 };
 
-export interface LiquidHeatmapProps extends EffectBaseProps, Partial<HeatmapSettings> { preset?: HeatmapPresetName }
+export interface LiquidHeatmapProps extends EffectBaseProps, Partial<HeatmapSettings> {
+  /** Settings to start from. Any other prop replaces its own. */
+  preset?: HeatmapPresetName;
+}
 /** Heat travelling through a shape, a logo or words. */
 export function LiquidHeatmap({ preset = 'default', colors, colorBack, contour, angle, noise, innerGlow, outerGlow, ...rest }: LiquidHeatmapProps) {
   const base: HeatmapSettings = HEATMAP_PRESETS[preset], theme = resolveMaterial(useContext(LiquidTheme));

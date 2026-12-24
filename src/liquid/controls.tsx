@@ -3,13 +3,15 @@ import {
   type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type InputHTMLAttributes, type PointerEvent, type ReactNode,
 } from 'react';
 import { clamp01, LiquidRing, type LiquidRingProps } from './components';
-import { floodPage, type FloodFrom } from './page';
+import { floodPage, type FloodPageOptions } from './page';
 import { brushed, resolveMaterial } from './materials';
 import { disc, Icon, ICONS, LiquidTravel, Metal, mix, onEdge, panelFill, rim, solid, stepAll, stillPanel, stillRim, stillSolid, useFixedMaterial, useKitStyles, useOnce } from './parts';
 import { Spring } from './spring';
 import { prefersReducedMotion, type LiquidBody, type LiquidSurface } from './surface';
 import { LiquidTheme, type LiquidMaterialProp } from './useLiquidSurface';
 
+/** A page turn a control plays when it is done. `from` is the control itself, or the side the `wave` usually starts from. */
+export type LiquidTurn = Pick<FloodPageOptions, 'change' | 'from' | 'wave'>;
 export type LiquidSize = 'sm' | 'md' | 'lg' | 'xl';
 const HEIGHT: Record<LiquidSize, number> = { sm: 32, md: 40, lg: 48, xl: 64 };
 const FONT: Record<LiquidSize, number> = { sm: 13, md: 14, lg: 16, xl: 20 };
@@ -132,7 +134,7 @@ export interface LiquidActionButtonProps extends Omit<ButtonHTMLAttributes<HTMLB
   icon?: ReactNode;
   size?: LiquidSize;
   /** Turn the page behind a flood of metal once the action succeeds. */
-  flood?: { change: () => unknown; from?: FloodFrom };
+  flood?: LiquidTurn;
   material?: LiquidMaterialProp;
 }
 
@@ -144,7 +146,7 @@ export function LiquidActionButton({ children, onAction, onActionError, pendingL
   const turn = useRef(0);
   const { p, on } = useTouch(false, () => api.current?.wake());
   const q = useOnce(() => ({ join: new Spring(0, 130, 13), bead: new Spring(0, 150, 15), pop: new Spring(0, 260, 9) }));
-  const metal = useMetal(material, true);
+  const metal = useMetal(material, true), turnMetal = useMetal(material, false);
   useEffect(() => { turn.current++; setState('idle'); }, [resetKey]);
   useEffect(() => {
     if (state !== 'success' || resetAfter <= 0) return;
@@ -160,7 +162,7 @@ export function LiquidActionButton({ children, onAction, onActionError, pendingL
     try {
       await work;
       land();
-      if (flood) await floodPage({ change: flood.change, from: flood.from ?? root.current ?? 'top', material });
+      if (flood) await floodPage({ ...flood, from: flood.from ?? (flood.wave ? undefined : root.current ?? 'top'), material: turnMetal });
     } catch (e) {
       if (mine === turn.current) setState('error');
       onActionError?.(e);
@@ -256,6 +258,7 @@ export interface LiquidBadgeProps extends HTMLAttributes<HTMLSpanElement> {
   run?: boolean;
   /** Seconds for one pass. */
   seconds?: number;
+  /** `solid` metal, or a metal `outline`. */
   variant?: 'solid' | 'outline';
   material?: LiquidMaterialProp;
 }
@@ -429,6 +432,7 @@ export function LiquidSlider({ value, onChange, min = 0, max = 100, step = 1, la
 export interface LiquidSlideToConfirmProps {
   /** The instruction, also the slider's name: "Slide to delete everything". */
   children: string;
+  /** Runs once it is confirmed. Return a promise to stay busy until it settles. */
   onConfirm: () => unknown;
   onConfirmError?: (error: unknown) => void;
   pendingLabel?: string;
@@ -438,7 +442,8 @@ export interface LiquidSlideToConfirmProps {
   threshold?: number;
   /** ms after a success before it opens again. 0 stays confirmed. */
   resetAfter?: number;
-  flood?: { change: () => unknown; from?: FloodFrom };
+  /** Turn the page behind a flood of metal, or a wave, once it is confirmed. */
+  flood?: LiquidTurn;
   disabled?: boolean;
   material?: LiquidMaterialProp;
   className?: string;
@@ -453,7 +458,7 @@ export function LiquidSlideToConfirm({ children, onConfirm, onConfirmError, pend
   const [at, setAt] = useState(0);
   const drag = useRef<{ x: number; from: number } | null>(null), live = useRef(true);
   const p = useOnce(() => ({ x: new Spring(0, 340, 25), tail: new Spring(0, 120, 15), full: new Spring(0, 130, 13), t: 0 }));
-  const metal = useMetal(material, true);
+  const metal = useMetal(material, true), turnMetal = useMetal(material, false);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   useEffect(() => {
     if (state !== 'success' || resetAfter <= 0) return;
@@ -467,7 +472,7 @@ export function LiquidSlideToConfirm({ children, onConfirm, onConfirmError, pend
     try {
       await onConfirm();
       if (live.current) setState('success');
-      if (flood) await floodPage({ change: flood.change, from: flood.from ?? thumb.current ?? 'top', material });
+      if (flood) await floodPage({ ...flood, from: flood.from ?? (flood.wave ? undefined : thumb.current ?? 'top'), material: turnMetal });
     } catch (e) {
       if (live.current) { setState('error'); setAt(0); }
       onConfirmError?.(e);
@@ -707,6 +712,7 @@ export interface LiquidDateReelProps {
   /** `YYYY-MM-DD`, `HH:MM`, or both joined by `T`, to match `mode`. */
   value: string;
   onChange: (value: string) => void;
+  /** Which wheels it shows. */
   mode?: 'date' | 'time' | 'datetime';
   /** First and last year offered. */
   years?: readonly [number, number];

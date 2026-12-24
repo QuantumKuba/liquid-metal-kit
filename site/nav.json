@@ -1,0 +1,12 @@
+[
+  { "title": "Get started", "pages": ["introduction", "installation", "building-a-screen", "ai-agents"] },
+  { "title": "Look", "pages": ["metal-and-colour", "light-and-dark", "performance"] },
+  { "title": "Actions", "component": true, "pages": ["button", "action-button", "slide-to-confirm", "button-group", "menu"] },
+  { "title": "Fields", "component": true, "pages": ["input", "search", "select", "checkbox", "switch", "slider", "date-reel"] },
+  { "title": "Moving around", "component": true, "pages": ["tabs", "tab-bar", "accordion", "carousel"] },
+  { "title": "Surfaces", "component": true, "pages": ["card", "ring", "popover", "dialog", "toast"] },
+  { "title": "Status", "component": true, "pages": ["progress", "bar", "badge", "counter", "drops", "mark"] },
+  { "title": "Motion", "component": true, "pages": ["wave", "page-turn"] },
+  { "title": "Effects", "component": true, "pages": ["heatmap", "molten", "gem-smoke", "effects-studio"] },
+  { "title": "Project", "pages": ["credits"] }
+]

@@ -1,4 +1,4 @@
-// Puts dist-liquid on the gh-pages branch, which GitHub Pages serves. It holds only the built page.
+// Puts dist-site on the gh-pages branch, which GitHub Pages serves. It holds only the built site.
 import { execFileSync } from 'node:child_process';
 import { rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -11,11 +11,11 @@ const git = (...args) => execFileSync('git', args, { encoding: 'utf8', env: { ..
 const before = git('ls-remote', 'origin', 'refs/heads/gh-pages').split('\t')[0];
 if (before) git('fetch', '-q', 'origin', 'gh-pages');
 try {
-  git('--work-tree=dist-liquid', 'add', '-A', '-f', '.');
+  git('--work-tree=dist-site', 'add', '-A', '-f', '.');
   const tree = git('write-tree');
-  const commit = git('commit-tree', tree, ...(before ? ['-p', before] : []), '-m', `Home page from ${git('rev-parse', '--short', 'HEAD')}`);
+  const commit = git('commit-tree', tree, ...(before ? ['-p', before] : []), '-m', `Website from ${git('rev-parse', '--short', 'HEAD')}`);
   git('push', '-q', 'origin', `${commit}:refs/heads/gh-pages`);
-  console.log(`Home page is on gh-pages (${commit.slice(0, 7)})`);
+  console.log(`The website is on gh-pages (${commit.slice(0, 7)})`);
 } finally {
   rmSync(index, { force: true });
 }

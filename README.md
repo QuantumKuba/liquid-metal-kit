@@ -4,7 +4,7 @@ React components made of liquid metal. They join, pinch off, stretch, and come t
 
 [![A wave of liquid metal carries one view into the next](docs/wave.webp)](https://quantumkuba.github.io/liquid-metal-kit/)
 
-**[Try it live](https://quantumkuba.github.io/liquid-metal-kit/)** · [Install](#install) · [For AI agents](#use-it-with-an-ai-agent) · [Components](#components) · [Effects](#effects) · [Waves](#from-one-view-to-the-next) · [Your own metal](#your-own-metal) · [Licence and credits](#licence-and-credits)
+**[Try it live](https://quantumkuba.github.io/liquid-metal-kit/)** · **[Docs](https://quantumkuba.github.io/liquid-metal-kit/docs/)** · [Install](#install) · [For AI agents](#use-it-with-an-ai-agent) · [Components](#components) · [Effects](#effects) · [Waves](#from-one-view-to-the-next) · [Your own metal](#your-own-metal) · [Licence and credits](#licence-and-credits)
 
 - Thirty parts: buttons, menus, dialogs, toasts, form fields, progress, navigation.
 - Three logo effects and six view transitions, which any part can wear.
@@ -169,6 +169,9 @@ import { floodPage, liquidToast, LiquidToaster } from 'liquid-metal-kit';
 liquidToast('Transcript ready', { description: '6,120 words' });
 
 floodPage({ from: button, work: loadNextPage(), change: () => flushSync(() => setPage('next')) });
+
+// Or let one of the six waves carry the page over.
+floodPage({ wave: 'sweep', change: () => flushSync(() => setPage('docs')) });
 ```
 
 The page leans in, then a crest of metal crosses the screen, bending and blurring what it passes. `change` always runs exactly once, also where nothing can play. What bends is a picture of the page, painted to a canvas: images from other origins without CORS, `::before` and `::after` are missing from it while the crest passes.
@@ -188,10 +191,10 @@ The page leans in, then a crest of metal crosses the screen, bending and blurrin
 
 ```bash
 npm install
-npm run dev         # the preview page
+npm run dev         # the website: home and docs
 npm run typecheck   # also checks every example in the skill
 npm run build       # the package, in dist
-npm run build:site  # the preview page and the skill, in dist-liquid
+npm run build:site  # the website, in dist-site
 npm run deploy:site # puts that on the gh-pages branch, which GitHub Pages serves
 ```
 

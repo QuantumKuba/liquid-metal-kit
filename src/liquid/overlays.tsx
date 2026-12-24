@@ -446,6 +446,7 @@ export interface LiquidAccordionProps extends Omit<HTMLAttributes<HTMLDivElement
   items: ReadonlyArray<{ title: ReactNode; content: ReactNode; disabled?: boolean }>;
   /** Several may be open at once. */
   multiple?: boolean;
+  /** Rows that start open, counted from 0. */
   defaultOpen?: readonly number[];
   radius?: number;
   material?: LiquidMaterialProp;

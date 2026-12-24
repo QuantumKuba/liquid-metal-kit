@@ -16,6 +16,7 @@ export interface LiquidWaveProps extends Omit<HTMLAttributes<HTMLDivElement>, 'c
   next?: ReactNode;
   /** Which view shows. Change it at any time: a running wave turns round where it is. */
   open?: boolean;
+  /** How the metal moves: one of the six, or a kind of your own. */
   wave?: LiquidWaveName | WaveKind;
   /** Where it starts: an edge, a point in the view, or `press`, the last press inside it. Each wave has its own usual start. */
   from?: WaveFrom;

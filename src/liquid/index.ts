@@ -15,7 +15,7 @@ export { buildSdf } from './sdf';
 export {
   LiquidButton, LiquidActionButton, LiquidButtonGroup, LiquidButtonGroupItem, LiquidButtonGroupSeparator, LiquidBadge, LiquidCard, LiquidCounter,
   LiquidCheckbox, LiquidSlider, LiquidSlideToConfirm, LiquidInput, LiquidTabBar, LiquidCarousel, LiquidDateReel,
-  type LiquidSize, type LiquidButtonProps, type LiquidActionButtonProps, type LiquidButtonGroupProps, type LiquidBadgeProps, type LiquidCounterProps, type LiquidCheckboxProps,
+  type LiquidSize, type LiquidTurn, type LiquidButtonProps, type LiquidActionButtonProps, type LiquidButtonGroupProps, type LiquidBadgeProps, type LiquidCounterProps, type LiquidCheckboxProps,
   type LiquidSliderProps, type LiquidSlideToConfirmProps, type LiquidInputProps, type LiquidTabBarProps, type LiquidCarouselProps, type LiquidDateReelProps,
 } from './controls';
 export {
