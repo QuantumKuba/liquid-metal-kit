@@ -157,6 +157,11 @@ export const LiquidWave = forwardRef<LiquidWaveHandle, LiquidWaveProps>(function
     else if (!run.current && !fade.current) settle(open);
   }, [open, paired, scrubbing]);
   useIsoLayoutEffect(() => {
+    if (!run.current) return;
+    run.current.picture.setup.material = resolveMaterial(latest.current.material);
+    paint();
+  }, [material ?? themed]);
+  useIsoLayoutEffect(() => {
     if (scrub === undefined) return;
     const k = clamp01(scrub);
     shown.current = k >= 0.5;
@@ -197,7 +202,7 @@ export const LiquidWave = forwardRef<LiquidWaveHandle, LiquidWaveProps>(function
     >
       <div ref={second} tabIndex={-1} style={{ ...STACK, visibility: open && paired ? undefined : 'hidden', outline: 'none' }}>{next}</div>
       <div ref={first} tabIndex={-1} style={{ ...STACK, visibility: open && paired ? 'hidden' : undefined, outline: 'none' }}>{children}</div>
-      <canvas ref={canvas} aria-hidden="true" data-liquid-skip="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'none', pointerEvents: 'none', zIndex: 1 }} />
+      <canvas ref={canvas} aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'none', pointerEvents: 'none', zIndex: 1 }} />
     </div>
   );
 });
