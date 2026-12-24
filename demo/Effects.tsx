@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { Code } from './Start';
 import {
   gemSmoke, GEM_SMOKE_PRESETS, heatmap, HEATMAP_PRESETS, LiquidButton, LiquidGemSmoke, LiquidHeatmap, LiquidInput, LiquidMolten, LiquidSlider, LiquidTabs, molten, MOLTEN_PRESETS,
   type EffectShape, type GemSmokeSettings, type HeatmapSettings, type LiquidMaterial, type MoltenSettings,
@@ -37,8 +38,12 @@ export function Effects({ wearing, wear }: { wearing: boolean; wear: (m: LiquidM
   const from = source === 'mark' ? { path: QUOTE, viewBox: [64, 48] as const } : source === 'text' ? { text: text || ' ' } : source === 'image' && file ? { image: file } : { shape: source as EffectShape };
   const { colors: _c, shape: _s, scale: _z, ...plain } = settings;
   const shared = { className: 'fx-stage', speed, label: `${title(name)} effect`, ...from };
+  // The settings on show as code to copy: the preset, and only what was changed.
+  const fill = source === 'mark' ? 'path={logo} viewBox={[64, 48]}' : source === 'text' ? `text=${JSON.stringify(text || ' ')}` : source === 'image' ? 'image="/logo.svg"' : `shape="${source}"`;
+  const changed = Object.entries(mine).map(([k, v]) => (typeof v === 'string' ? `${k}="${v}"` : `${k}={${JSON.stringify(v)}}`));
+  const code = [`<${{ heatmap: 'LiquidHeatmap', molten: 'LiquidMolten', smoke: 'LiquidGemSmoke' }[name]}`, fill, preset !== 'default' && `preset="${preset}"`, ...changed, speed !== 1 && `speed={${speed}}`, 'style={{ height: 320 }} />'].filter(Boolean).join('\n  ');
   return (
-    <div className="parts effects">
+    <div className="parts effects" id="effects">
       <h2>Effects</h2>
       <p>Three ways to fill a shape: your logo, a word, a picture or a ready shape. Any part on this page can wear them too.</p>
       <div className="ctl">
@@ -75,6 +80,7 @@ export function Effects({ wearing, wear }: { wearing: boolean; wear: (m: LiquidM
           </div>
         </div>
       </div>
+      <details><summary>Code for this effect</summary><Code label="Code for this effect">{code}</Code></details>
     </div>
   );
 }

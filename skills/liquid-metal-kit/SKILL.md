@@ -1,0 +1,448 @@
+---
+name: liquid-metal-kit
+description: Build React interfaces with Liquid metal kit (npm name liquid-metal-kit), a set of WebGL2 components made of liquid metal. Use when adding or changing Liquid* components, liquidToast, floodPage, metal materials and accent colours, heatmap, gem smoke or molten logo effects, or liquid wave transitions between two views.
+license: Apache-2.0
+---
+
+# Liquid metal kit
+
+React components whose surfaces are liquid metal: they merge, stretch and come to rest. Works with React 18 and later. There is no stylesheet to import and no provider to set up.
+
+- Live preview: https://quantumkuba.github.io/liquid-metal-kit/
+- Source: https://github.com/QuantumKuba/liquid-metal-kit
+
+## Install
+
+First see whether the project already has it: `liquid-metal-kit` in `package.json`, or a copied folder such as `src/liquid-metal`. If it has a copied folder, import from that folder instead of `'liquid-metal-kit'`.
+
+Otherwise run `npm view liquid-metal-kit version`. If that prints a version:
+
+```bash
+npm install liquid-metal-kit        # as a package (the usual choice)
+npx liquid-metal-kit add            # or copy the source into src/liquid-metal, to edit it
+```
+
+If npm answers 404, the package is not on npm yet. Install the file from the preview site, and keep the `.tgz` in the project:
+
+```bash
+curl -fLO https://quantumkuba.github.io/liquid-metal-kit/liquid-metal-kit.tgz
+npm install ./liquid-metal-kit.tgz
+npx --package=./liquid-metal-kit.tgz liquid-metal-kit add   # only to copy the source instead
+```
+
+Everything is a named export:
+
+```tsx
+import { LiquidButton, LiquidToaster, liquidToast } from 'liquid-metal-kit';
+
+export function Save({ save }: { save: () => Promise<void> }) {
+  return (
+    <>
+      <LiquidButton onClick={async () => { await save(); liquidToast('Saved'); }}>Save</LiquidButton>
+      <LiquidToaster />
+    </>
+  );
+}
+```
+
+## Rules
+
+1. **Fields are controlled.** Pass `value` or `checked` together with `onChange`. `onChange` receives the new value, not an event.
+2. **Give the required `label`.** Where a prop is listed as `label`, it is the accessible name and TypeScript requires it. An icon-only `LiquidButton` needs `aria-label`.
+3. **Return the promise.** `LiquidButton` `onClick`, `LiquidActionButton` `onAction` and `LiquidSlideToConfirm` `onConfirm` show that they are busy until the returned promise settles. Do not build a separate loading state.
+4. **Set the metal once.** Use `LiquidTheme.Provider` for a page or section, and `material` for one exception. Create a mixed material outside the component or in `useMemo`.
+5. **Give waves and effects a height.** `LiquidWave`, `LiquidHeatmap`, `LiquidMolten`, `LiquidGemSmoke` and `LiquidDrops` fill the box you give them.
+6. **Put one `LiquidToaster` in the app,** near the root and inside the `LiquidTheme` it should follow.
+7. **Wrap page changes in `flushSync`.** The new view must be in the DOM when the `change` callback of `floodPage`, or of a `flood` prop, returns.
+8. **Use solid metal sparingly.** One solid button per view; the rest `variant="outline"`. Let `flowing` follow real activity, so that metal rests when nothing is happening.
+9. **Next.js:** the npm package can be imported from server components, but handlers and state still need a client component. Copied source always needs `'use client'` in the file that imports it.
+10. **Do not add fallbacks.** Without WebGL2 the parts draw still CSS metal, and with reduced motion they hold still. Both are built in, and so is server rendering.
+
+## Which one to use
+
+| Need | Use |
+| --- | --- |
+| Press to do something | `LiquidButton` |
+| One important async action, or an action that turns the page | `LiquidActionButton` |
+| Dangerous action that must be deliberate | `LiquidSlideToConfirm`, or `LiquidDialog` with `alert` |
+| Related small actions | `LiquidButtonGroup` |
+| Many actions, checks or submenus | `LiquidMenu` |
+| Extra content beside a button | `LiquidPopover` |
+| Pick one of 2 to 5, always visible | `LiquidTabs` |
+| Pick one from a longer list | `LiquidSelect` |
+| Main sections of an app | `LiquidTabBar` |
+| Text, search, number, yes or no | `LiquidInput`, `LiquidSearch`, `LiquidSlider`, `LiquidCheckbox`, `LiquidSwitch` |
+| Date or time | `LiquidDateReel` |
+| Progress with a known or unknown total | `LiquidProgress`, `LiquidBar` |
+| Empty or waiting state | `LiquidDrops` |
+| Message that something happened | `liquidToast()` |
+| Frame around content | `LiquidCard`, `LiquidRing` |
+| Logo or icon in metal | `LiquidMark` |
+| Logo, word or picture as a large showpiece | `LiquidHeatmap`, `LiquidMolten`, `LiquidGemSmoke` |
+| Change one view into another in place | `LiquidWave` |
+| Change the whole page | `floodPage()` |
+
+## Metal and colour
+
+`material` takes `'silver'` (default), `'graphite'`, `'chromatic'`, `'gold'`, or a material made by one of these functions:
+
+```tsx
+import { gemSmoke, heatmap, LIQUID_ACCENTS, LiquidButton, LiquidTheme, liquidMetal, molten } from 'liquid-metal-kit';
+
+const brand = liquidMetal({ metal: 'graphite', accent: ['#19e6b1', '#5b6cff'], accentAmount: 0.45 });
+const ready = liquidMetal({ accent: LIQUID_ACCENTS.ember }); // also aurora, ocean, orchid, acid
+const smoke = gemSmoke({ preset: 'opal' });
+const heat = heatmap({ preset: 'infra' });
+const oil = molten({ preset: 'oil' });
+
+export function Themed() {
+  return (
+    <LiquidTheme.Provider value={brand}>
+      <LiquidButton>Wears the brand metal</LiquidButton>
+      <LiquidButton material={smoke}>Wears smoke</LiquidButton>
+    </LiquidTheme.Provider>
+  );
+}
+```
+
+`liquidMetal` also takes `dispersion`, `repetition`, `softness`, `distortion`, `accentAmount` (all 0..1 except `repetition`, a band count) and `speed` (0 is still).
+
+Panels and text default to a dark page. For a light page set these CSS variables. `.lm` is the class every part carries:
+
+```css
+.lm {
+  --liquid-panel: #fbfbfc; /* must be a hex colour */
+  --liquid-ink: #15181a;
+  --liquid-soft: #565d63;
+  --liquid-line: #0000001c;
+  --liquid-danger: #b3261e;
+}
+```
+
+## Components
+
+All take `material`, and `className` and `style` unless noted. Defaults are in brackets.
+
+### LiquidButton
+
+```tsx
+<LiquidButton size="lg" onClick={() => save()}>Save</LiquidButton>
+<LiquidButton variant="outline" href="/docs">Read the docs</LiquidButton>
+<LiquidButton variant="outline" aria-label="Share" icon={<ShareIcon />} />
+```
+
+`variant` `solid | outline` [solid], `size` `sm | md | lg | xl` [md], `radius` [10], `icon`, `iconPosition` `start | end` [end], `pull` [true] stretches when dragged, `href` renders a link. Other button attributes pass through.
+
+### LiquidActionButton
+
+```tsx
+<LiquidActionButton onAction={() => save()} pendingLabel="Saving" successLabel="Saved" errorLabel="Try again">
+  Save changes
+</LiquidActionButton>
+```
+
+`onActionError`, `resetAfter` ms [2200, 0 stays done], `resetKey` returns it to the start, `icon`, `size` [lg], `flood={{ change, from }}` turns the page once the action succeeds.
+
+### LiquidButtonGroup
+
+```tsx
+<LiquidButtonGroup label="Edit">
+  <LiquidButtonGroupItem onClick={copy}>Copy</LiquidButtonGroupItem>
+  <LiquidButtonGroupSeparator />
+  <LiquidButtonGroupItem onClick={share}>Share</LiquidButtonGroupItem>
+</LiquidButtonGroup>
+```
+
+`label` required, `size` [md], `radius` [10], `orientation` `horizontal | vertical`.
+
+### LiquidMenu
+
+```tsx
+<LiquidMenu trigger="Options" label="Options" items={[
+  { label: 'Copy link', hint: '⌘C', onSelect: copy },
+  { label: 'Share', items: [{ label: 'As a page' }, { label: 'As a file' }] },
+  'separator',
+  { label: 'Autosave', checked: on, onSelect: () => setOn(!on) },
+  { heading: 'Sort by' },
+  { label: 'Newest', radio: true, checked: true },
+  'separator',
+  { label: 'Delete', danger: true, onSelect: remove },
+]} />
+```
+
+`label` required. An item takes `icon`, `hint`, `disabled`, `danger`, `checked`, `radio`, `items`. `side` `bottom | top`, `align` `start | center | end` [start], `button` holds props for the button. No `className` or `style`.
+
+### LiquidPopover
+
+```tsx
+<LiquidPopover trigger="Add a note" label="Add a note">
+  {(close) => <LiquidButton onClick={close}>Save note</LiquidButton>}
+</LiquidPopover>
+```
+
+`trigger` and `label` required. `side`, `align` [center], `button`. No `className`.
+
+### LiquidSelect
+
+```tsx
+<LiquidSelect label="Language" value={language} onChange={setLanguage} search="Search languages"
+  options={[{ value: 'en', label: 'English' }, { value: 'pl', label: 'Polish' }]} />
+```
+
+`value` may be `null`. `placeholder` [Choose], `search` adds a filter field with that placeholder, `empty` [No results], `hideLabel`, `name`, `disabled`.
+
+### LiquidInput
+
+```tsx
+<LiquidInput label="Username" start="@" value={text} onChange={setText} error={text ? undefined : 'Enter a name'} />
+```
+
+`error` shows a message and shakes the field once. `start`, `end`, `clearable` [true], `clearLabel`, `hideLabel`, `size` [lg], `radius` [10]. Other input attributes pass through.
+
+### LiquidSearch
+
+```tsx
+<LiquidSearch label="Search" placeholder="Search notes" value={text} onChange={setText}
+  onSearch={(query) => find(query)} searching={busy} />
+```
+
+`onSearch` runs on Enter. `searching` turns the magnifying glass into a spinner. `hint`, `height` [52], `radius` [12].
+
+### LiquidCheckbox
+
+```tsx
+<LiquidCheckbox checked={on} onChange={setOn}>Email me updates</LiquidCheckbox>
+```
+
+`indeterminate`, `size` [22], `disabled`. Without children, give `aria-label`.
+
+### LiquidSwitch
+
+```tsx
+<LiquidSwitch label="Autosave" checked={on} onChange={setOn} />
+```
+
+`label` required and not shown, so add visible text beside it. `size` is the height [26].
+
+### LiquidSlider
+
+```tsx
+<LiquidSlider label="Volume" value={amount} onChange={setAmount} min={0} max={100} step={1} />
+```
+
+`showValue` [true] shows the label and number, `format` is `Intl.NumberFormatOptions`, `name`, `disabled`.
+
+### LiquidSlideToConfirm
+
+```tsx
+<LiquidSlideToConfirm onConfirm={() => remove()} pendingLabel="Deleting" successLabel="Deleted">
+  Slide to delete everything
+</LiquidSlideToConfirm>
+```
+
+The child must be a string. `onConfirmError`, `errorLabel`, `threshold` [0.9], `resetAfter` [2400, 0 stays confirmed], `flood`.
+
+### LiquidTabs
+
+```tsx
+<LiquidTabs label="View" value={view} onChange={setView}
+  options={[{ value: 'all', label: 'All' }, { value: 'mine', label: 'Mine' }]} />
+```
+
+A radio group, so show the matching content yourself. `radius` [6], `thickness` [1.5], `fill` RGBA 0..1.
+
+### LiquidTabBar
+
+```tsx
+<LiquidTabBar label="Main" value={view} onChange={setView}
+  items={[{ value: 'all', label: 'Home', icon: <HomeIcon /> }, { value: 'mine', label: 'Library' }]} />
+```
+
+An item may have `href`.
+
+### LiquidDateReel
+
+```tsx
+<LiquidDateReel label="Remind me" mode="datetime" value={when} onChange={setWhen} years={[2024, 2030]} />
+```
+
+`value` is `YYYY-MM-DD` for `mode="date"` [default], `HH:MM` for `time`, or both joined by `T` for `datetime`. 24-hour. `minuteStep` `1 | 5 | 10 | 15 | 30` [5], `locale` [en-GB], `name`.
+
+### LiquidDialog
+
+```tsx
+<LiquidDialog open={open} onClose={() => setOpen(false)} title="Delete this topic?" alert>
+  {(close) => <LiquidButton onClick={close}>Keep it</LiquidButton>}
+</LiquidDialog>
+```
+
+Rises from what was pressed. `alert` means it must be answered: pressing outside does nothing. `dim`, `width`, `radius`. No `className` or `style`.
+
+### LiquidToaster
+
+```tsx
+<LiquidToaster side="top" align="end" />
+```
+
+```ts
+const id = liquidToast('Topic deleted', { description: '14 quotes', action: { label: 'Undo', onClick: undo } });
+liquidToast.dismiss(id);
+```
+
+Toast options: `description`, `icon`, `action`, `duration` ms [5000, 0 keeps it], `urgent`. Toaster: `side` `top | bottom` [top], `align` [end], `offset` [16], `ripple` [true] bends the whole page as a toast arrives; set `ripple={false}` where toasts are frequent.
+
+### LiquidAccordion
+
+```tsx
+<LiquidAccordion defaultOpen={[0]} items={[
+  { title: 'What gets saved', content: 'Everything on the page.' },
+  { title: 'Who can see it', content: 'Only you.' },
+]} />
+```
+
+`multiple`, `radius` [14]. Up to 12 items. An item may be `disabled`.
+
+### LiquidCarousel
+
+```tsx
+<LiquidCarousel label="Quotes" slideSize="min(78%, 380px)" interval={4000}>
+  {quotes.map((quote) => <LiquidCard key={quote}>{quote}</LiquidCard>)}
+</LiquidCarousel>
+```
+
+Children must be an array. `interval` adds a play button.
+
+### LiquidCard
+
+```tsx
+<LiquidCard><h3>Card title</h3><p>The rim leans to the pointer.</p></LiquidCard>
+```
+
+Takes the props of `LiquidRing`. `radius` [14].
+
+### LiquidRing
+
+```tsx
+<LiquidRing flowing={busy} radius={12} thickness={2} style={{ padding: 20 }}>Reading the file</LiquidRing>
+```
+
+A metal rim round any content. `flowing` [true]; set it to false to let the metal rest. `radius` [8], `thickness` [1.5], `interactive` [true].
+
+### LiquidBadge
+
+```tsx
+<LiquidBadge variant="solid">Verified</LiquidBadge>
+```
+
+`variant` `solid | outline` [outline]. `run` moves long text through it, `seconds` [9] for one pass.
+
+### LiquidCounter
+
+```tsx
+<LiquidCounter value={amount} format={{ style: 'currency', currency: 'EUR' }} />
+```
+
+`locales` [en-US]. No `material`.
+
+### LiquidProgress
+
+```tsx
+<LiquidProgress label="Upload" value={done / total} size={96} thickness={8}>
+  <b>{Math.round((done / total) * 100)}%</b>
+</LiquidProgress>
+```
+
+`value` is 0..1, or `null` while the total is unknown. `size` [64], `thickness` [5], `track`.
+
+### LiquidBar
+
+```tsx
+<LiquidBar label="Upload" value={done / total} />
+```
+
+`value` is 0..1. `height` [8], `track`.
+
+### LiquidDrops
+
+```tsx
+<LiquidDrops active={busy} style={{ height: 200 }} />
+```
+
+`active` false gathers the drops into one that rests. `count` 1..9 [6], `interactive` [true].
+
+### LiquidMark
+
+```tsx
+<LiquidMark path="M32 2S8 26 8 40a24 22 0 0 0 48 0C56 26 32 2 32 2z" viewBox={[64, 64]} size={96} label="Drop" />
+```
+
+`path` is SVG path data, `viewBox` its width and height. `size` is the height [48], `flowing` [true].
+
+### LiquidWave
+
+```tsx
+<LiquidWave wave="tide" open={open} style={{ height: 420, borderRadius: 20 }}
+  next={<Answer onBack={() => setOpen(false)} />}>
+  <Question onAsk={() => setOpen(true)} />
+</LiquidWave>
+```
+
+`children` is the first view, `next` the second, `open` picks one and may change halfway. `wave`: `tide` rises and drains, `pour` runs down, `sweep` crosses, `crown` bursts from the press, `drops` open like lenses, `flood` runs out from the press. `from` is `top | bottom | left | right | press` or a point. `duration` ms, `metal` and `rim` multiply thickness, `scrub` 0..1 holds the wave for a drag or scroll, `onFinish`. Give both views their own background. Without `next` the wave passes over the view and changes nothing; a ref has `pulse()` to do that on demand.
+
+### LiquidHeatmap
+
+```tsx
+<LiquidHeatmap text="metal" font="800 Inter" preset="infra" outerGlow={0.7} style={{ height: 320 }} />
+```
+
+`preset` `default | sepia | infra | aurora | mono`. `colors` cool to hot, `colorBack`, `contour`, `angle`, `noise`, `innerGlow`, `outerGlow`.
+
+### LiquidMolten
+
+```tsx
+<LiquidMolten image="/logo.svg" preset="noir" style={{ height: 320 }} label="Our logo" />
+```
+
+`preset` `default | noir | backdrop | stripes | oil`. `colorBack`, `colorTint`, `repetition` 1..10, `softness`, `shiftRed`, `shiftBlue`, `distortion`, `contour`, `angle`.
+
+### LiquidGemSmoke
+
+```tsx
+<LiquidGemSmoke shape="diamond" preset="opal" style={{ height: 320 }} />
+```
+
+`preset` `default | fire | fluorescent | infrared | opal`. `colors` thin to dense, `colorBack`, `colorInner`, `innerDistortion`, `outerDistortion`, `innerGlow`, `outerGlow`, `offset`, `angle`, `size`.
+
+All three effects share these. What they fill, pick one: `image` (address or file; other sites need CORS), `path` with `viewBox`, `text` with `font`, or `shape` `none | circle | daisy | diamond | metaballs | drop | ring`. Also `speed` [1], `flowing`, `fit`, `scale`, `rotation`, `offsetX`, `offsetY`, `interactive` [true], `label`, and `children` shown on top. `colors="theme"` (on `LiquidMolten`, `colorTint="theme"`) uses the accents of the surrounding `LiquidTheme`.
+
+## The whole page
+
+### floodPage
+
+```tsx
+import { flushSync } from 'react-dom';
+import { floodPage, ripplePage } from 'liquid-metal-kit';
+
+export async function openNext(button: HTMLElement, load: Promise<unknown>, show: () => void) {
+  await floodPage({ from: button, work: load, change: () => flushSync(show) });
+}
+
+export function nudge(x: number, y: number) {
+  ripplePage({ x, y }, { metal: 0 }); // bends the page and changes nothing
+}
+```
+
+`change` always runs exactly once, also where nothing can play. `from` is an element, a point or a side [top]. `work` is waited for first. `material`, `duration`.
+
+`floodPage`, `ripplePage`, `LiquidWave` and toasts bend a picture of the page. Images from other sites without CORS, `::before` and `::after` are missing from that picture while the metal passes. If something important disappears for a moment, that is why.
+
+## Performance
+
+- All liquid parts share one WebGL2 context, and settled parts ask for no frames.
+- On a page with many parts, call `setLiquidConfig({ maxFlowing: 2 })` once, or `setLiquidConfig({ maxDpr: 2 })` to draw a little coarser.
+
+## Also included
+
+`MetalFx`, `MetalText` and `MetalBadge` come from metal-fx, the library this kit is built on: https://github.com/QuantumKuba/liquid-metal-kit/blob/main/docs/metal-fx.md. For your own shapes there are `useLiquidSurface`, `LiquidSurface`, `Spring` and `buildSdf`.
+
+If the kit's source is copied or redistributed, keep `LICENSE`, `LICENSE-MIT` and `NOTICE` with it.

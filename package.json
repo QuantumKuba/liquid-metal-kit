@@ -49,6 +49,7 @@
   "files": [
     "dist",
     "bin",
+    "skills",
     "src/liquid",
     "src/engine/shaders.ts",
     "NOTICE",
@@ -62,8 +63,8 @@
     "build": "vite build",
     "build:demo": "vite build --config vite.config.demo.ts",
     "build:liquid": "vite build --config vite.config.liquid.ts",
-    "build:site": "npm run build:liquid && node -e \"const fs=require('fs');fs.renameSync('dist-liquid/liquid.html','dist-liquid/index.html');fs.copyFileSync('docs/og.jpg','dist-liquid/og.jpg')\"",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.copy.json",
+    "build:site": "node scripts/build-site.mjs",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.copy.json && node scripts/check-skill.mjs",
     "prepublishOnly": "npm run typecheck && npm run build"
   },
   "peerDependencies": {

@@ -61,4 +61,5 @@ Next:
   2. import { LiquidButton } from './${shown.replace(/\\/g, '/').replace(/^src\//, '')}';
 
 In Next.js, put 'use client' at the top of the file that uses it.
+Working with an AI agent? npx skills add QuantumKuba/liquid-metal-kit
 Keep LICENSE, LICENSE-MIT and NOTICE with the copy: they credit the people whose work it builds on.`);

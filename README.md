@@ -4,7 +4,7 @@ React components made of liquid metal. They join, pinch off, stretch, and come t
 
 [![A wave of liquid metal carries one view into the next](docs/wave.webp)](https://quantumkuba.github.io/liquid-metal-kit/)
 
-**[Try it live](https://quantumkuba.github.io/liquid-metal-kit/)** · [Components](#components) · [Effects](#effects) · [Waves](#from-one-view-to-the-next) · [Your own metal](#your-own-metal) · [Licence and credits](#licence-and-credits)
+**[Try it live](https://quantumkuba.github.io/liquid-metal-kit/)** · [Install](#install) · [For AI agents](#use-it-with-an-ai-agent) · [Components](#components) · [Effects](#effects) · [Waves](#from-one-view-to-the-next) · [Your own metal](#your-own-metal) · [Licence and credits](#licence-and-credits)
 
 - Thirty parts: buttons, menus, dialogs, toasts, form fields, progress, navigation.
 - Three logo effects and six view transitions, which any part can wear.
@@ -13,20 +13,32 @@ React components made of liquid metal. They join, pinch off, stretch, and come t
 
 ## Install
 
-```bash
-npm install liquid-metal-kit
-```
-
-Or copy the source into your project, to own it and change it:
+The kit is not on npm yet, so install the package file from the preview site. Run this in your project, and keep the file there:
 
 ```bash
-npx liquid-metal-kit add
+curl -fLO https://quantumkuba.github.io/liquid-metal-kit/liquid-metal-kit.tgz
+npm install ./liquid-metal-kit.tgz
 ```
 
-That puts the components in `src/liquid-metal` and prints the one package they need. Give a folder to put them elsewhere: `npx liquid-metal-kit add src/ui/metal`.
+Or copy the source into `src/liquid-metal`, to own it and change it. Add a folder name to put it elsewhere:
 
-> [!NOTE]
-> The npm package is not out yet. Until it is, clone this repository, run `npm install`, `npm run build` and `npm pack`, and install the `.tgz` file that makes.
+```bash
+npx --package=./liquid-metal-kit.tgz liquid-metal-kit add
+```
+
+Once it is on npm, those become `npm install liquid-metal-kit` and `npx liquid-metal-kit add`.
+
+## Use it with an AI agent
+
+[One skill file](skills/liquid-metal-kit/SKILL.md) tells an agent which part to use when, every prop with an example, and the mistakes to avoid. Add it to your project for Claude Code, Codex, Cursor, OpenCode and others:
+
+```bash
+npx skills add QuantumKuba/liquid-metal-kit
+```
+
+Or paste this to any agent that can read a web page:
+
+> Read https://quantumkuba.github.io/liquid-metal-kit/SKILL.md, then use Liquid metal kit to …
 
 ## Quick start
 
@@ -182,9 +194,9 @@ The page leans in, then a crest of metal crosses the screen, bending and blurrin
 ```bash
 npm install
 npm run dev         # the preview page
-npm run typecheck
+npm run typecheck   # also checks every example in the skill
 npm run build       # the package, in dist
-npm run build:site  # the preview page, in dist-liquid
+npm run build:site  # the preview page with the package and the skill, in dist-liquid
 ```
 
 ## Licence and credits

@@ -8,6 +8,7 @@ import {
 } from '../src/liquid';
 import type { LiquidMaterial } from '../src/liquid';
 import { Effects } from './Effects';
+import { Code, exampleOf, Start } from './Start';
 
 const QUOTE = 'M4 16a12 12 0 0 1 24 0v3c0 12-6 20-14 24.5a3.5 3.5 0 0 1-4.5-5.2c4-3 6.8-6.3 7.7-10.4A12 12 0 0 1 4 16zM36 16a12 12 0 0 1 24 0v3c0 12-6 20-14 24.5a3.5 3.5 0 0 1-4.5-5.2c4-3 6.8-6.3 7.7-10.4A12 12 0 0 1 36 16z';
 const VIDEOS = {
@@ -60,16 +61,23 @@ function Search() {
         {hits.slice(0, 3).map(([q, v, t]) => <li key={q}><span><Hit text={q} find={shown} /></span><span>{v}, {t}</span></li>)}
         {hits.length === 0 && <li><span>No one said that in these samples.</span><span>Try battery or rents</span></li>}
       </ul>
+      <details><summary>Code</summary><Code label="Search example">{exampleOf('LiquidSearch') ?? ''}</Code></details>
     </section>
   );
 }
 
+/** Parts whose example goes by another name than the title. */
+const NAMES: Record<string, string> = { 'Range slider': 'LiquidSlider', 'Date and time reel': 'LiquidDateReel', 'Progress ring': 'LiquidProgress', 'Progress bar': 'LiquidBar', Rim: 'LiquidRing' };
+const example = (name: string) => exampleOf(NAMES[name] ?? `Liquid${name.replace(/ (\w)/g, (_, c: string) => c.toUpperCase())}`);
+
 function Part({ name, text, wide, full, tall, children, controls }: { name: string; text: string; wide?: boolean; full?: boolean; tall?: boolean; children: ReactNode; controls?: ReactNode }) {
+  const code = example(name);
   return (
     <section className={`part${wide ? ' wide' : ''}${full ? ' full' : ''}${tall ? ' tall' : ''}`}>
       <div className="stage">{children}</div>
       <div><h3>{name}</h3><p>{text}</p></div>
       {controls && <div className="ctl">{controls}</div>}
+      {code && <details><summary>Code</summary><Code label={`${name} example`}>{code}</Code></details>}
     </section>
   );
 }
@@ -97,6 +105,7 @@ function Lab({ metal, setMetal, accent, setAccent, amount, setAmount }: { metal:
           <input type="color" aria-label="Second accent colour" value={pair[1]} onChange={(e) => setAccent([pair[0], e.target.value])} /></label>
       </div>
       <LiquidSlider label="Accent strength" value={amount} onChange={setAmount} disabled={accent === null} className="amount" />
+      <details><summary>Code for this metal</summary><Code label="Code for this metal">{`const metal = liquidMetal({ metal: '${metal}'${accent ? `, accent: ['${accent[0]}', '${accent[1]}'], accentAmount: ${amount / 100}` : ''} });\n\n<LiquidTheme.Provider value={metal}>…</LiquidTheme.Provider>`}</Code></details>
     </section>
   );
 }
@@ -117,6 +126,7 @@ function PageEffects({ light, turn }: { light: boolean; turn: (change: () => voi
         <LiquidTabs label="Flood starts from" value={from} onChange={setFrom} options={[{ value: 'button', label: 'Button' }, { value: 'top', label: 'Top' }, { value: 'left', label: 'Left' }, { value: 'bottom', label: 'Bottom' }]} />
         <button type="button" className="btn" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); ripplePage({ x: r.left + r.width / 2, y: r.top + r.height / 2 }, { metal: 0 }); }}>Ripple without metal</button>
       </div>
+      <details><summary>Code for these</summary><Code label="Code for toasts and page turns">{`liquidToast('Transcript ready', { description: '6,120 words' });\n\nfloodPage({ from: button, change: () => flushSync(() => setPage('next')) });`}</Code></details>
     </section>
   );
 }
@@ -131,7 +141,7 @@ function Waves() {
   const [side, setSide] = useState(false), pulse = useRef<LiquidWaveHandle>(null);
   const flip = () => { setDrag(null); setOpen(!open); };
   return (
-    <div className="parts waves">
+    <div className="parts waves" id="waves">
       <h2>Waves</h2>
       <p>One view carries in the next. The view leans in to where you press, bends and blurs as the metal passes, and keeps some of it on its edges for a moment. Press again on the way and it turns back.</p>
       <div className="ctl">
@@ -148,6 +158,7 @@ function Waves() {
       </LiquidWave>
       <div className="ctl under"><span className="soft">{WAVES[wave]}</span>
         <LiquidSlider label="Drag through the wave" className="amount" value={drag ?? (open ? 100 : 0)} onChange={(v) => { setDrag(v); setOpen(v >= 50); }} /></div>
+      <details><summary>Code for this wave</summary><Code label="Code for this wave">{`<LiquidWave wave="${wave}" open={open} next={<Answer />} style={{ height: 420 }}>\n  <Question onAsk={() => setOpen(true)} />\n</LiquidWave>`}</Code></details>
       <div className="duo">
         <LiquidWave className="wave small" wave="sweep" from="left" open={side}
           next={<div className="view answer"><div className="big">Saved to Battery claims</div><p>14 quotes, newest first.</p><LiquidButton variant="outline" onClick={() => setSide(false)}>Undo</LiquidButton></div>}>
@@ -168,9 +179,9 @@ function Kit({ turn }: { turn: (change: () => void, from: FloodFrom) => Promise<
   const all = checks.slice(1).every(Boolean), some = checks.slice(1).some(Boolean);
   const bad = tried && !/^[\w.]{3,}$/.test(text) ? 'Use at least 3 letters or numbers, no spaces.' : undefined;
   return (
-    <div className="parts">
+    <div className="parts" id="parts">
       <h2>The full set</h2>
-      <p>Each one works with a keyboard, a finger and a screen reader, and takes the metal chosen above.</p>
+      <p>Each one works with a keyboard, a finger and a screen reader, and takes the metal chosen at the top. Open Code under a part to copy it.</p>
       <div className="grid">
         <Part wide name="Button" text="Press it, or hold and drag: the metal stretches after you. A bead runs round it while it works.">
           <div className="row"><LiquidButton size="lg" onClick={() => wait(2200)}>Read videos</LiquidButton><LiquidButton size="lg" variant="outline">Later</LiquidButton><LiquidButton size="lg" variant="outline" aria-label="Share" icon={<I d={SHARE} />} /></div>
@@ -259,20 +270,30 @@ function App() {
   return (
     <LiquidTheme.Provider value={material}>
     <main>
+      <nav aria-label="On this page">
+        <a href="#install">Install</a><a href="#agents">Agents</a><a href="#effects">Effects</a><a href="#waves">Waves</a><a href="#parts">Parts</a>
+        <a href="https://github.com/QuantumKuba/liquid-metal-kit">GitHub</a>
+      </nav>
       <header>
         <div>
           <h1>Liquid metal kit</h1>
-          <p>Thirty parts, three effects and six waves with weight. They join, pinch off, stretch and come to rest, in any metal and any colours you like.</p>
+          <p>React components with weight. They join, pinch off, stretch and come to rest, in any metal and any colours you like.</p>
+          <div className="ctl">
+            <LiquidButton size="lg" href="#install">Install it</LiquidButton>
+            <LiquidButton size="lg" variant="outline" href="#agents">Give it to your AI agent</LiquidButton>
+          </div>
         </div>
-        <a className="btn" href="https://github.com/QuantumKuba/liquid-metal-kit">Code on GitHub</a>
+        <LiquidDrops className="hero" active style={{ touchAction: 'pan-y' }} />
       </header>
       <Lab metal={metal} setMetal={(m) => { setWorn(null); setMetal(m); }} accent={accent} setAccent={(a) => { setWorn(null); setAccent(a); }} amount={amount} setAmount={(n) => { setWorn(null); setAmount(n); }} />
-      <Search />
+      <Start />
       <PageEffects light={light} turn={turn} />
       <Effects wearing={worn !== null} wear={setWorn} />
       <Waves />
+      <div className="parts"><h2>Search</h2><p>The glass sheds a drop that becomes the caret, and curls into a spinner while it looks.</p></div>
+      <Search />
       <Kit turn={turn} />
-      <div className="parts"><h2>Together in the app</h2><p>The same parts in a working view.</p></div>
+      <div className="parts"><h2>Together</h2><p>The same parts in a working view.</p></div>
       <LiquidRing className="app" flowing={!done} radius={8} thickness={1.5}>
         <div className="who">
           <div className="top">
@@ -293,7 +314,7 @@ function App() {
           <ul>{VIDEOS[kind].map(([t, d]) => <li key={t}><span>{t}</span><span>{d}</span></li>)}</ul>
         </div>
       </LiquidRing>
-      <p className="note">An example of the parts inside the app. The creator, videos and quotes are made up.</p>
+      <p className="note">An example view. The creator, videos and quotes are made up.</p>
 <div className="parts">
         <h2>For waiting and progress</h2>
         <p>Metal that shows something is happening, and rests when it is done.</p>
