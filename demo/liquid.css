@@ -48,6 +48,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #dfe3e8;outline-offset:3p
 mark{background:#e9ebee;color:#0a0c0c;border-radius:3px;padding:0 2px}
 footer{margin-top:40px;font-size:14px;color:var(--soft);max-width:80ch}
 footer a{color:var(--ink)}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
 @media(max-width:820px){.app{grid-template-columns:minmax(0,1fr)}.who{border-right:0;border-bottom:1px solid var(--line)}.part,.part.wide{grid-column:span 6}}
 [data-light]{color-scheme:light;--bg:#f1f2f3;--panel:#fbfbfc;--line:#d9dcdf;--ink:#15181a;--soft:#565d63}
 .lm{--liquid-panel:#0e1112;--liquid-ink:#eceeef;--liquid-soft:#9ba1a6;--liquid-line:#ffffff1c}
