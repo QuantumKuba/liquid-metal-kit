@@ -264,6 +264,7 @@ function App() {
           <h1>Liquid metal kit</h1>
           <p>Thirty parts, three effects and six waves with weight. They join, pinch off, stretch and come to rest, in any metal and any colours you like.</p>
         </div>
+        <a className="btn" href="https://github.com/QuantumKuba/liquid-metal-kit">Code on GitHub</a>
       </header>
       <Lab metal={metal} setMetal={(m) => { setWorn(null); setMetal(m); }} accent={accent} setAccent={(a) => { setWorn(null); setAccent(a); }} amount={amount} setAmount={(n) => { setWorn(null); setAmount(n); }} />
       <Search />
@@ -328,7 +329,7 @@ function App() {
         </div>
       </div>
       <footer>
-        Built on <a href="https://github.com/Jakubantalik/metal-fx">metal-fx</a> by Jakub Antalik (MIT). The metal look is adapted from <a href="https://github.com/paper-design/shaders">Paper Shaders</a> by Paper Design, Inc. (<a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0</a>), with changes, and so are the three effects. The set of parts and the page ripple follow <a href="https://github.com/bilalgursen/liquid-glass">liquid-glass</a> by Bilal Abdullah Gürşen (MIT). The waves are our own take on the idea of <a href="https://libraries.dev/waves">Distortion Waves</a> by Jakub Antalik. Powered by Paper Shaders: <a href="https://shaders.paper.design">shaders.paper.design</a>
+        <a href="https://github.com/QuantumKuba/liquid-metal-kit">Liquid metal kit</a> by Jakub Wojdan (Apache 2.0). Built on <a href="https://github.com/Jakubantalik/metal-fx">metal-fx</a> by Jakub Antalik (MIT). The metal look is adapted from <a href="https://github.com/paper-design/shaders">Paper Shaders</a> by Paper Design, Inc. (<a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0</a>), with changes, and so are the three effects. The set of parts and the page ripple follow <a href="https://github.com/bilalgursen/liquid-glass">liquid-glass</a> by Bilal Abdullah Gürşen (MIT). The waves are our own take on the idea of <a href="https://libraries.dev/waves">Distortion Waves</a> by Jakub Antalik. Powered by Paper Shaders: <a href="https://shaders.paper.design">shaders.paper.design</a>
       </footer>
       <LiquidToaster />
     </main>

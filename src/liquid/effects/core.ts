@@ -121,7 +121,12 @@ export class EffectSurface<P extends object> {
   private readonly ctx: CanvasRenderingContext2D | null;
   private readonly io: IntersectionObserver | null;
 
-  constructor(readonly canvas: HTMLCanvasElement, readonly def: EffectDef<P>, theme: LiquidMaterial) {
+  readonly canvas: HTMLCanvasElement;
+  readonly def: EffectDef<P>;
+
+  constructor(canvas: HTMLCanvasElement, def: EffectDef<P>, theme: LiquidMaterial) {
+    this.canvas = canvas;
+    this.def = def;
     this.params = def.defaults;
     this.theme = theme;
     this.time = def.start ?? 0;

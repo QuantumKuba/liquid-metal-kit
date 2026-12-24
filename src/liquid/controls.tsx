@@ -2,7 +2,7 @@ import {
   useContext, useEffect, useId, useRef, useState,
   type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type InputHTMLAttributes, type PointerEvent, type ReactNode,
 } from 'react';
-import { clamp01, LiquidRing, type LiquidRingProps, TAU } from './components';
+import { clamp01, LiquidRing, type LiquidRingProps } from './components';
 import { floodPage, type FloodFrom } from './page';
 import { brushed, resolveMaterial } from './materials';
 import { disc, Icon, ICONS, LiquidTravel, Metal, mix, onEdge, panelFill, rim, solid, stepAll, stillPanel, stillRim, stillSolid, useFixedMaterial, useKitStyles, useOnce } from './parts';

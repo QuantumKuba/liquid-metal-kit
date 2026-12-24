@@ -257,7 +257,14 @@ export class WavePicture {
     try { programFor(s, setup.kind, lookOf(setup.material)); } catch (e) { console.warn('[liquid] wave unavailable', e); return null; }
     return new WavePicture(canvas, setup, s);
   }
-  private constructor(readonly canvas: HTMLCanvasElement, readonly setup: WaveSetup, private readonly s: Shared) {
+  readonly canvas: HTMLCanvasElement;
+  readonly setup: WaveSetup;
+  private readonly s: Shared;
+
+  private constructor(canvas: HTMLCanvasElement, setup: WaveSetup, s: Shared) {
+    this.canvas = canvas;
+    this.setup = setup;
+    this.s = s;
     const { width: w, height: h } = setup;
     this.unit = Math.max(0.42, Math.min(1.15, Math.sqrt(w * h) / 900));
     this.band = 130 * this.unit;

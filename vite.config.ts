@@ -14,13 +14,15 @@ export default defineConfig({
   build: {
     lib: {
       entry: resolve(__dirname, 'src/index.ts'),
-      name: 'MetalFx',
+      name: 'LiquidMetalKit',
       fileName: (format) => (format === 'es' ? 'index.es.js' : 'index.cjs'),
       formats: ['es', 'cjs'],
     },
     rollupOptions: {
       external: ['react', 'react-dom', 'react/jsx-runtime'],
       output: {
+        // Lets a Next.js server component import the kit.
+        banner: "'use client';",
         globals: {
           react: 'React',
           'react-dom': 'ReactDOM',

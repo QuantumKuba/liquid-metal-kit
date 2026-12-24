@@ -1,5 +1,16 @@
-metal-fx
-Copyright (c) Jakub Antalik
+Liquid metal kit
+Copyright 2026 Jakub Wojdan
+https://github.com/QuantumKuba/liquid-metal-kit
+
+Licensed under the Apache License, Version 2.0. The text is in LICENSE.
+If you pass this work on, or something made from it, keep this notice with it.
+
+The parts below were made by other people and keep their own licences.
+
+metal-fx (https://github.com/Jakubantalik/metal-fx)
+Copyright (c) 2026 Jakub Antalik, MIT. The text is in LICENSE-MIT.
+Everything outside src/liquid, bin, docs and the liquid demo is that work,
+with small changes.
 
 This product includes software developed by Paper Design, Inc.
 
@@ -34,7 +45,7 @@ No changes were made to either of those two shaders' source.
   * src/liquid/effects/poisson.ts, heatmask.ts and the *.look.ts files (heatmap, molten, smoke) are
     modified works adapted from those three effects.
 
-The Apache License 2.0 is in LICENSE-APACHE. Paper Shaders' own NOTICE reads:
+The Apache License 2.0 is in LICENSE. Paper Shaders' own NOTICE reads:
 
   Powered by Paper Shaders:
   https://shaders.paper.design

@@ -155,7 +155,12 @@ export class LiquidSurface {
   private awake = true;
   private readonly io: IntersectionObserver | null;
 
-  constructor(readonly canvas: HTMLCanvasElement, private readonly step: LiquidStep, flowing = true) {
+  readonly canvas: HTMLCanvasElement;
+  private readonly step: LiquidStep;
+
+  constructor(canvas: HTMLCanvasElement, step: LiquidStep, flowing = true) {
+    this.canvas = canvas;
+    this.step = step;
     this.ctx = canvas.getContext('2d');
     this.flow.snap(flowing ? 1 : 0);
     this.io = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((es) => {

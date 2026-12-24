@@ -82,7 +82,7 @@ const def: EffectDef<GemSmokeSettings> = {
 /** The gem and its glow as plain CSS. */
 function stillOf(p: GemSmokeSettings, theme: LiquidMaterial): string {
   const c = pickColors(p.colors, theme).slice(0, MOST), last = c.length - 1;
-  const stops = c.map((v, i) => `${c[last - i]} ${Math.round((i / Math.max(1, last)) * 34)}%`);
+  const stops = c.map((_, i) => `${c[last - i]} ${Math.round((i / Math.max(1, last)) * 34)}%`);
   return `radial-gradient(circle at 50% 50%, ${stops.join(', ')}, transparent 62%), ${p.colorBack}`;
 }
 

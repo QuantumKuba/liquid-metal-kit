@@ -1,0 +1,11 @@
+{
+  // What `npx liquid-metal-kit add` copies must also build under the stricter settings new Vite projects use.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "erasableSyntaxOnly": true
+  },
+  "include": ["src/liquid"]
+}

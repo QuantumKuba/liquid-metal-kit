@@ -184,8 +184,22 @@ class Run {
   private readonly dpr = Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(3.2e6 / (innerWidth * innerHeight))));
   private waiting: (() => void) | null = null;
 
-  constructor(private readonly s: Stage, readonly at: Point, readonly axis: Point, readonly width: number, private readonly metal: number,
-    private readonly m: LiquidMaterial, private readonly skip?: (el: Element) => boolean) {
+  private readonly s: Stage;
+  readonly at: Point;
+  readonly axis: Point;
+  readonly width: number;
+  private readonly metal: number;
+  private readonly m: LiquidMaterial;
+  private readonly skip?: (el: Element) => boolean;
+
+  constructor(s: Stage, at: Point, axis: Point, width: number, metal: number, m: LiquidMaterial, skip?: (el: Element) => boolean) {
+    this.s = s;
+    this.at = at;
+    this.axis = axis;
+    this.width = width;
+    this.metal = metal;
+    this.m = m;
+    this.skip = skip;
     s.canvas.width = Math.round(this.w * this.dpr);
     s.canvas.height = Math.round(this.h * this.dpr);
     addEventListener('resize', this.end);
