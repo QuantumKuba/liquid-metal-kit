@@ -101,8 +101,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .sliders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
 .effects [role=radiogroup]{flex-wrap:wrap}
 @media(max-width:900px){.fx{grid-template-columns:minmax(0,1fr)}.fx-stage{height:340px}}
-html{scroll-behavior:smooth;scroll-padding-top:24px}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+html{scroll-padding-top:24px}
 nav{display:flex;flex-wrap:wrap;gap:0 24px;font-size:14px;font-weight:500}
 nav a{color:var(--soft);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
 nav a:hover{color:var(--ink)}nav a:last-child{margin-left:auto}
