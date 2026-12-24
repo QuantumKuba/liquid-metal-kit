@@ -6,6 +6,10 @@ Free to use, also in paid products. Keep the notice that says who made it.
 
 Liquid metal kit is by Jakub Wojdan, under the [Apache License 2.0](https://github.com/QuantumKuba/liquid-metal-kit/blob/main/LICENSE). You may use it, change it and ship it, commercially too. If you pass the source on, keep the [NOTICE](https://github.com/QuantumKuba/liquid-metal-kit/blob/main/NOTICE) file, which carries the credits, with it.
 
+## Support the work
+
+The kit is free. If it helps you, you can [sponsor Jakub Wojdan on GitHub](https://github.com/sponsors/QuantumKuba).
+
 ## Built on the work of others
 
 - [metal-fx](https://github.com/Jakubantalik/metal-fx) by Jakub Antalik (MIT) is the library this kit grew out of.
