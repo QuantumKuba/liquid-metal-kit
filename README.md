@@ -13,20 +13,15 @@ React components made of liquid metal. They join, pinch off, stretch, and come t
 
 ## Install
 
-The kit is not on npm yet, so install the package file from the preview site. Run this in your project, and keep the file there:
-
 ```bash
-curl -fLO https://quantumkuba.github.io/liquid-metal-kit/liquid-metal-kit.tgz
-npm install ./liquid-metal-kit.tgz
+npm install liquid-metal-kit
 ```
 
 Or copy the source into `src/liquid-metal`, to own it and change it. Add a folder name to put it elsewhere:
 
 ```bash
-npx --package=./liquid-metal-kit.tgz liquid-metal-kit add
+npx liquid-metal-kit add
 ```
-
-Once it is on npm, those become `npm install liquid-metal-kit` and `npx liquid-metal-kit add`.
 
 ## Use it with an AI agent
 
@@ -196,7 +191,8 @@ npm install
 npm run dev         # the preview page
 npm run typecheck   # also checks every example in the skill
 npm run build       # the package, in dist
-npm run build:site  # the preview page with the package and the skill, in dist-liquid
+npm run build:site  # the preview page and the skill, in dist-liquid
+npm run deploy:site # puts that on the gh-pages branch, which GitHub Pages serves
 ```
 
 ## Licence and credits

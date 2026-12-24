@@ -2,9 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { LiquidButton, LiquidRing, LiquidTabs, liquidToast } from '../src/liquid';
 import skill from '../skills/liquid-metal-kit/SKILL.md?raw';
 
-/** Set to true once `npm publish` has run: the page then shows the shorter commands. */
-const ON_NPM = false;
-const SITE = 'https://quantumkuba.github.io/liquid-metal-kit/', FILE = 'liquid-metal-kit.tgz';
+const SITE = 'https://quantumkuba.github.io/liquid-metal-kit/';
 
 /** The first example the agent skill gives for a component, so the page and the skill never disagree. */
 export function exampleOf(name: string): string | null {
@@ -57,10 +55,7 @@ const ASK = `Read ${SITE}SKILL.md, then use Liquid metal kit to `;
 export function Start() {
   const [way, setWay] = useState<'package' | 'source'>('package');
   const [agent, setAgent] = useState<'skill' | 'link'>('skill');
-  const get = `curl -fLO ${SITE}${FILE}\n`;
-  const install = way === 'package'
-    ? (ON_NPM ? 'npm install liquid-metal-kit' : `${get}npm install ./${FILE}`)
-    : (ON_NPM ? 'npx liquid-metal-kit add' : `${get}npx --package=./${FILE} liquid-metal-kit add`);
+  const install = way === 'package' ? 'npm install liquid-metal-kit' : 'npx liquid-metal-kit add';
   return (
     <div className="start" id="install">
       <section>
@@ -70,8 +65,7 @@ export function Start() {
           <Step title="Get the kit">
             <LiquidTabs label="How to install" value={way} onChange={setWay} options={[{ value: 'package', label: 'As a package' }, { value: 'source', label: 'Copy the source' }]} />
             <Code label="Install command">{install}</Code>
-            <p>{way === 'package' ? (ON_NPM ? 'The usual choice. Updates come with npm.' : 'Run this in your project, and keep the downloaded file there. A shorter npm install comes when the kit is on npm.')
-              : 'Puts the components in src/liquid-metal for you to change, and names the one package they need.'}</p>
+            <p>{way === 'package' ? 'The usual choice. Updates come with npm.' : 'Puts the components in src/liquid-metal for you to change, and names the one package they need.'}</p>
           </Step>
           <Step title="Use a part">
             <Code label="First example">{QUICK}</Code>

@@ -15,19 +15,11 @@ React components whose surfaces are liquid metal: they merge, stretch and come t
 
 First see whether the project already has it: `liquid-metal-kit` in `package.json`, or a copied folder such as `src/liquid-metal`. If it has a copied folder, import from that folder instead of `'liquid-metal-kit'`.
 
-Otherwise run `npm view liquid-metal-kit version`. If that prints a version:
+Otherwise:
 
 ```bash
-npm install liquid-metal-kit        # as a package (the usual choice)
-npx liquid-metal-kit add            # or copy the source into src/liquid-metal, to edit it
-```
-
-If npm answers 404, the package is not on npm yet. Install the file from the preview site, and keep the `.tgz` in the project:
-
-```bash
-curl -fLO https://quantumkuba.github.io/liquid-metal-kit/liquid-metal-kit.tgz
-npm install ./liquid-metal-kit.tgz
-npx --package=./liquid-metal-kit.tgz liquid-metal-kit add   # only to copy the source instead
+npm install liquid-metal-kit   # as a package (the usual choice)
+npx liquid-metal-kit add       # or copy the source into src/liquid-metal, to edit it
 ```
 
 Everything is a named export:
