@@ -89,7 +89,7 @@ A bead of metal runs round the button until `save()` settles. The toast then rip
 | `LiquidDrip`, `LiquidSplash`, `LiquidTrail` | Droplets for any element: they drip off its edge, splash out of a press, or trail the pointer. |
 | `LiquidOrb` | A voice for an assistant: it rests, listens, thinks and speaks, and moves with the sound. |
 | `LiquidMagnet`, `LiquidFerrofluid` | Anything leans towards the pointer, and a drop of metal raises spikes at it. |
-| `LiquidLoader`, `LiquidVessel`, `LiquidDigits` | Waiting with no number, a vessel that fills with the number riding on its surface, and smooth numerals of metal that are poured into the next value. |
+| `LiquidLoader`, `LiquidVessel`, `LiquidDigits` | Waiting with no number, a vessel that fills, with or without the number riding on its surface, and smooth numerals of metal that are poured into the next value. |
 | `LiquidMark` | Any SVG path cast in metal. |
 | `LiquidButton` | Sinks under a press, stretches when dragged. Return a promise from `onClick` and a bead runs round it until it settles. |
 | `LiquidActionButton` | One async action. Its arrow is a separate drop that melts in, and the label changes letter by letter. `flood` turns the page afterwards. |

@@ -1,7 +1,7 @@
 ---
 title: Vessel
 component: LiquidVessel
-description: Progress as a level. Metal rises in a vessel and slops as it comes, and the number rides on its surface.
+description: Progress as a level. Metal rises in a vessel and slops as it comes. The number can ride on its surface.
 also: progress, percent, percentage, loader, fill, tank, liquid, goal
 ---
 ::preview vessel
@@ -21,7 +21,9 @@ also: progress, percent, percentage, loader, fill, tank, liquid, goal
 
 Each step up lets a drop fall into the vessel. It lands, the level jumps, and the push runs out as slop across the surface. At 100% the surface goes calm.
 
-The number sits on a float of frosted glass that rides on the surface and tips with the slop. The glass blurs and darkens what is under it, so the number reads the same over bright metal, dark metal or any effect, at any level.
+## The number
+
+By itself the vessel shows only the level. With `showValue` the percentage sits on a float of frosted glass that rides on the surface and tips with the slop. The glass blurs and darkens what is under it, so the number reads the same over bright metal, dark metal or any effect. The switch above turns it on and off.
 
 ## Fill it with anything
 
@@ -31,13 +33,13 @@ The number sits on a float of frosted glass that rides on the surface and tips w
 
 ## Any shape
 
-`radius` squares it off, and `style` makes it a tube or cuts it to any outline with `clip-path`. `showValue={false}` leaves the float out.
+`radius` squares it off, and `style` makes it a tube or cuts it to any outline with `clip-path`.
 
 ::preview vessel-shapes
 
 ## Your own words
 
-Children take the place of the percentage on the float. `float={false}` keeps it in the middle, and `track` colours the empty part.
+Children go on the float in place of the percentage, and show whether or not `showValue` is set. `float={false}` keeps it in the middle, and `track` colours the empty part.
 
 ::preview vessel-content
 

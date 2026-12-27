@@ -375,7 +375,7 @@ Waiting with no number. `variant` `'orbit'` [default, a comet round a figure of 
 <LiquidVessel label="Water today" value={done / total} material="gold">{done} of {total}</LiquidVessel>
 ```
 
-Progress as a level of metal that rises and slops. The percentage rides on the surface on a float of frosted glass, readable over any metal or effect; children take its place. `value` 0..1, `size` [112], `radius` [round], `showValue` [true], `float` [true; false keeps it in the middle], `track`. Any outline through `style={{ clipPath }}`. It takes any `material`, the effects included.
+Progress as a level of metal that rises and slops. `showValue` [false] puts the percentage on a float of frosted glass that rides on the surface, readable over any metal or effect; children go on the float in its place. `value` 0..1, `size` [112], `radius` [round], `float` [true; false keeps it in the middle], `track`. Any outline through `style={{ clipPath }}`. It takes any `material`, the effects included.
 
 ### LiquidDigits
 

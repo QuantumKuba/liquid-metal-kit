@@ -59,7 +59,7 @@ export interface LiquidVesselProps extends HTMLAttributes<HTMLDivElement> {
   size?: number;
   /** Corner radius, CSS px. Left out, it is round. */
   radius?: number;
-  /** Shows the percentage, on a float of frosted glass that is readable over any metal. */
+  /** Shows the percentage, on a float of frosted glass that is readable over any metal. Off unless you ask for it. */
   showValue?: boolean;
   /** The float rides on the surface of the metal. With false it stays in the middle. */
   float?: boolean;
@@ -69,8 +69,8 @@ export interface LiquidVesselProps extends HTMLAttributes<HTMLDivElement> {
   material?: LiquidMaterialProp;
 }
 
-/** Progress as a level: metal rises in a vessel and slops as it comes. Each step up lets a drop fall in, and the number rides on the surface. */
-export function LiquidVessel({ value, label, size = 112, radius, showValue = true, float = true, children, track = 'rgba(128,132,140,.2)', material, className = '', style, ...rest }: LiquidVesselProps) {
+/** Progress as a level: metal rises in a vessel and slops as it comes, and each step up lets a drop fall in. The number can ride on the surface. */
+export function LiquidVessel({ value, label, size = 112, radius, showValue = false, float = true, children, track = 'rgba(128,132,140,.2)', material, className = '', style, ...rest }: LiquidVesselProps) {
   useKitStyles();
   const v = clamp01(value), raft = useRef<HTMLSpanElement>(null);
   const p = useOnce(() => ({ level: new Spring(v, 34, 6.5), t: 0, was: v, drops: [] as Array<{ y: number; v: number }> }));
