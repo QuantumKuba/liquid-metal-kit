@@ -187,7 +187,6 @@ input[type=color]{width:32px;height:32px;padding:0;border:0;background:none;curs
 /* Home */
 .home{max-width:1240px;margin:auto;padding:0 24px}
 .hero{display:grid;justify-items:center;text-align:center;padding:12px 0 88px}
-.hero-drops{width:100%;height:clamp(260px,40vh,400px)}
 .hero h1{font-size:clamp(42px,7.2vw,88px);letter-spacing:-.045em;line-height:.98;max-width:12ch;margin-top:8px}
 .hero p{font-size:19px;line-height:1.45;max-width:46ch;margin-top:24px;text-wrap:balance}
 .enter{width:min(360px,100%);margin-top:36px;text-align:left}

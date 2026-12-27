@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { LiquidMark, LiquidPopover } from 'liquid-metal-kit';
-import { DROP, GitHub, Icon } from './icons';
+import { LiquidPopover } from 'liquid-metal-kit';
+import { GitHub, Icon } from './icons';
 import { Lab } from './Lab';
+import { Logo } from './Logo';
 import { Sidebar } from './Sidebar';
 import { BASE, docHref, FIRST, REPO, useSite } from './site';
 
@@ -12,7 +13,7 @@ export function Header() {
   return (
     <header className="top">
       <Drawer />
-      <a className="brand" href={BASE}><LiquidMark path={DROP} viewBox={[64, 64]} size={24} flowing={false} /><span>Liquid metal kit</span></a>
+      <a className="brand" href={BASE}><Logo size={26} flowing={false} /><span>Liquid metal kit</span></a>
       <nav aria-label="Main">
         <a href={docHref(FIRST)} aria-current={here(route.name === 'docs' && !parts && slug !== 'ai-agents')}>Docs</a>
         <a href={docHref('button')} aria-current={here(parts)}>Components</a>

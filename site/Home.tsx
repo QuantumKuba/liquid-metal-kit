@@ -1,19 +1,22 @@
-import { useState } from 'react';
-import { LiquidButton, LiquidDrops, LiquidSlideToConfirm } from 'liquid-metal-kit';
+import { useEffect, useState } from 'react';
+import { LiquidButton, LiquidSlideToConfirm } from 'liquid-metal-kit';
 import { QUICK } from 'virtual:docs';
 import { Code, Install } from './Code';
 import { Icon } from './icons';
 import { Lab } from './Lab';
+import { Logo } from './Logo';
 import { PREVIEWS } from './previews';
 import { BASE, COMPONENTS, docHref, FIRST, GROUPS, REPO, SPONSOR, useSite } from './site';
 
 export function Home() {
-  const { ready, show } = useSite();
+  const { ready, show } = useSite(), [formed, setFormed] = useState(false);
+  // One drop is there first, and splits into the mark.
+  useEffect(() => setFormed(true), []);
   const Busy = PREVIEWS['button-busy'], Ring = PREVIEWS.ring, Wave = PREVIEWS.wave;
   return (
     <main className="home" id="content">
       <section className="hero">
-        <LiquidDrops className="hero-drops" count={7} style={{ touchAction: 'pan-y' }} />
+        <Logo size={168} formed={formed} interactive label="The Liquid metal kit mark" style={{ display: 'block', width: '100%', height: 'clamp(260px,40vh,400px)', touchAction: 'pan-y' }} />
         <h1 tabIndex={-1}>Interfaces made of liquid metal</h1>
         <p>{COMPONENTS.length} parts for React that join, stretch, pinch off and come to rest, in any metal and any colours.</p>
         <LiquidSlideToConfirm className="enter" onConfirm={() => ready(FIRST)} pendingLabel="Opening the docs" successLabel="Here they are" resetAfter={0}

@@ -1,15 +1,38 @@
-# Liquid metal kit
+<p align="center">
+  <a href="https://quantumkuba.github.io/liquid-metal-kit/"><img src="docs/logo.webp" width="800" alt="Liquid metal kit. One drop of metal splits into the mark: an L, and the bead that pinched off it."></a>
+</p>
 
-A React component library made of liquid metal. Its parts join, pinch off, stretch, and come to rest, in any metal and any colours you like.
+<p align="center">
+  <b>A React component library made of liquid metal.</b><br>
+  Its parts join, pinch off, stretch, and come to rest, in any metal and any colours you like.
+</p>
 
-[![A wave of liquid metal carries one view into the next](docs/wave.webp)](https://quantumkuba.github.io/liquid-metal-kit/)
+<p align="center">
+  <a href="https://www.npmjs.com/package/liquid-metal-kit"><img src="https://img.shields.io/npm/v/liquid-metal-kit?style=flat&labelColor=0e1112&color=19e6b1" alt="Version on npm"></a>
+  <img src="https://img.shields.io/badge/runtime_dependencies-0-19e6b1?style=flat&labelColor=0e1112" alt="No runtime dependencies">
+  <img src="https://img.shields.io/badge/TypeScript-ready-5b6cff?style=flat&labelColor=0e1112" alt="Written in TypeScript">
+  <a href="#licence-and-credits"><img src="https://img.shields.io/badge/licence-Apache_2.0-5b6cff?style=flat&labelColor=0e1112" alt="Apache 2.0 licence"></a>
+</p>
 
-**[Try it live](https://quantumkuba.github.io/liquid-metal-kit/)** · **[Docs](https://quantumkuba.github.io/liquid-metal-kit/docs/)** · [Install](#install) · [For AI agents](#use-it-with-an-ai-agent) · [Components](#components) · [Effects](#effects) · [Waves](#from-one-view-to-the-next) · [Your own metal](#your-own-metal) · [Licence and credits](#licence-and-credits)
+<p align="center">
+  <b><a href="https://quantumkuba.github.io/liquid-metal-kit/">Try it live</a></b> ·
+  <b><a href="https://quantumkuba.github.io/liquid-metal-kit/docs/">Docs</a></b> ·
+  <a href="#install">Install</a> ·
+  <a href="#components">Components</a> ·
+  <a href="#your-own-metal">Your own metal</a> ·
+  <a href="#effects">Effects</a> ·
+  <a href="#from-one-view-to-the-next">Waves</a> ·
+  <a href="#use-it-with-an-ai-agent">For AI agents</a>
+</p>
 
-- 27 animated components: buttons, menus, dialogs, toasts, form fields, progress, navigation.
-- Three logo effects and six view transitions, which any part can wear.
-- Real shapes with springs behind them, drawn with WebGL2. No runtime dependencies besides React 18 or later.
-- Works with a keyboard, a finger and a screen reader, and respects reduced motion.
+<p align="center">
+  <a href="https://quantumkuba.github.io/liquid-metal-kit/docs/button/"><img src="docs/parts.webp" width="800" alt="Six parts at work: a bead runs round a button while it saves, tabs and a switch move, a progress ring grows a drop, digits roll, a bar throws a droplet ahead, a slider stretches."></a>
+</p>
+
+- **27 animated components**: buttons, menus, dialogs, toasts, form fields, progress, navigation.
+- **Three logo effects and six view transitions**, which any part can wear.
+- **Real shapes with springs behind them**, drawn with WebGL2. No runtime dependencies besides React 18 or later.
+- **Works for everyone**: with a keyboard, a finger and a screen reader, and it respects reduced motion.
 
 ## Install
 
@@ -54,8 +77,6 @@ A bead of metal runs round the button until `save()` settles. The toast then rip
 
 ## Components
 
-![The same parts in silver, silver with aurora accents, graphite with ember accents, heatmap and gem smoke](docs/parts.jpg)
-
 | Component | Use |
 | --- | --- |
 | `LiquidRing` | Metal rim around any element. `flowing={false}` slows it to a stop. |
@@ -92,6 +113,8 @@ import { LiquidProgress, LiquidRing } from 'liquid-metal-kit';
 `MetalFx`, `MetalText` and `MetalBadge` from metal-fx are included too. See [docs/metal-fx.md](docs/metal-fx.md), which also covers the iOS and React Native versions of those in `ports/`.
 
 ## Your own metal
+
+![The mark in silver, graphite, chromatic and gold, with aurora, ember and orchid accents, and wearing heatmap, molten and gem smoke](docs/metals.jpg)
 
 ```tsx
 import { LIQUID_ACCENTS, LiquidTheme, liquidMetal } from 'liquid-metal-kit';
@@ -134,6 +157,8 @@ import { LiquidHeatmap, LiquidTheme, LiquidButton, gemSmoke } from 'liquid-metal
 - `LiquidMolten` is Paper Shaders' Liquid Metal. `liquidMetal()` is this kit's own metal.
 
 ## From one view to the next
+
+[![A wave of liquid metal carries one view into the next](docs/wave.webp)](https://quantumkuba.github.io/liquid-metal-kit/docs/wave/)
 
 ```tsx
 import { LiquidWave } from 'liquid-metal-kit';
@@ -182,7 +207,7 @@ The page leans in, then a crest of metal crosses the screen, bending and blurrin
 - A settled component requests no animation frames.
 - `prefers-reduced-motion` shows the finished state with no movement.
 - Without WebGL2, each part falls back to still CSS metal.
-- `useLiquidSurface` exposes the engine for your own shapes.
+- `useLiquidSurface` exposes the engine for your own shapes. The logo at the top is three bodies on springs: [site/Logo.tsx](site/Logo.tsx).
 - `setLiquidConfig({ maxFlowing: 2 })` keeps at most two surfaces flowing at once.
 - In Next.js the package can be imported from a server component. Copied source needs `'use client'` in the file that uses it.
 - Tested in Chrome. Safari and Firefox have not been checked yet, so please [report what you find](https://github.com/QuantumKuba/liquid-metal-kit/issues).
@@ -196,6 +221,7 @@ npm run typecheck   # also checks every example in the skill
 npm run build       # the package, in dist
 npm run build:site  # the website, in dist-site
 npm run deploy:site # puts that on the gh-pages branch, which GitHub Pages serves
+node scripts/shoot.mjs # draws the pictures of this page again, with the kit itself
 ```
 
 ## Support the work
