@@ -5,7 +5,7 @@ import {
 import { clamp01, LiquidRing, type LiquidRingProps } from './components';
 import { floodPage, type FloodPageOptions } from './page';
 import { brushed, resolveMaterial } from './materials';
-import { disc, Icon, ICONS, LiquidTravel, Metal, mix, onEdge, panelFill, rim, solid, stepAll, stillPanel, stillRim, stillSolid, underMetal, useFixedMaterial, useHoldDrag, useKitStyles, useOnce } from './parts';
+import { disc, Icon, ICONS, LiquidTravel, Metal, mix, onRim, panelFill, rim, solid, stepAll, stillPanel, stillRim, stillSolid, underMetal, useFixedMaterial, useHoldDrag, useKitStyles, useOnce, Words } from './parts';
 import { Spring } from './spring';
 import { prefersReducedMotion, type LiquidBody, type LiquidSurface } from './surface';
 import { LiquidTheme, useIsoLayoutEffect, type LiquidMaterialProp } from './useLiquidSurface';
@@ -13,6 +13,7 @@ import { LiquidTheme, useIsoLayoutEffect, type LiquidMaterialProp } from './useL
 /** A page turn a control plays when it is done. `from` is the control itself, or the side the `wave` usually starts from. */
 export type LiquidTurn = Pick<FloodPageOptions, 'change' | 'from' | 'wave'>;
 export type LiquidSize = 'sm' | 'md' | 'lg' | 'xl';
+const SLIDE = 'all .3s cubic-bezier(.2,.8,.2,1)';
 const HEIGHT: Record<LiquidSize, number> = { sm: 32, md: 40, lg: 48, xl: 64 };
 const FONT: Record<LiquidSize, number> = { sm: 13, md: 14, lg: 16, xl: 20 };
 
@@ -96,14 +97,14 @@ export function LiquidButton({ children, onClick, variant = 'solid', size = 'md'
           bead.target = busy ? 1 : 0;
           const moving = stepAll(dt, [p.press, p.hover, p.x, p.y, bead], 0.004);
           const running = bead.value > 0.02 && !prefersReducedMotion();
-          if (running) p.spin += dt * 3.6;
+          if (running) p.spin += dt * 0.6;
           const W = s.width - 2 * bleed, H = s.height - 2 * bleed, cx = s.width / 2, cy = s.height / 2;
           const x = p.x.value, y = p.y.value, far = Math.hypot(x, y), grow = p.hover.value * 1.5 - p.press.value * 3;
           const w = W + grow, hh = H + grow - Math.min(4, far * 0.16);
           const bodies: LiquidBody[] = [{ x: cx + x * 0.35, y: cy + y * 0.35, w: w - far * 0.4, h: hh, radius }];
           if (far > 0.4) bodies.push({ x: cx + x * 1.05, y: cy + y * 1.05, w: Math.max(hh * 0.6, w - far * 1.2), h: hh * (1 - far * 0.012), radius: radius + 3 });
           const r = 5 * clamp01(bead.value);
-          if (r > 0.4) { const at = onEdge(W, H, p.spin); bodies.push(disc(cx + at.x, cy + at.y, r)); }
+          if (r > 0.4) { const at = onRim(W, H, radius, p.spin); bodies.push(disc(cx + at.x, cy + at.y, r)); }
           const merge = Math.min(16, far * 1.2) + (r > 0.4 ? 9 : 0);
           if (variant === 'solid') solid(s, bodies, Math.min(9, H * 0.22), merge);
           else rim(s, bodies, 1.5, [1, 1, 1, 0.04 + 0.05 * clamp01(p.hover.value)], merge);
@@ -178,20 +179,26 @@ export function LiquidActionButton({ children, onAction, onActionError, pendingL
           q.join.target = merged ? 1 : 0; q.bead.target = state === 'pending' ? 1 : 0;
           const moving = stepAll(dt, [p.press, p.hover, q.join, q.bead, q.pop], 0.004);
           const running = q.bead.value > 0.02 && !prefersReducedMotion();
-          if (running) p.spin += dt * 3.6;
           const W = s.width - 2 * bleed, H = s.height - 2 * bleed, cy = s.height / 2, j = q.join.value;
+          // The bead sets off from the round end, where the drop went in.
+          if (running) p.spin += dt * 0.6; else p.spin = (W - H + Math.PI * H / 2) / (4 * (W - H) + 2 * Math.PI * H);
           const grow = q.pop.value * 9 - p.press.value * 3;
           const w = mix(W - H - gap, W, j) + grow, r = H / 2 + grow / 2;
           const reach = p.hover.value * 3 * (1 - clamp01(j));
           const bodies: LiquidBody[] = [{ x: bleed + w / 2 - grow / 2, y: cy, w, h: H + grow, radius: r }];
           if (j < 0.98) bodies.push(disc(bleed + W - H / 2 + reach, cy, r * mix(1, 0.8, clamp01(j))));
           const b = 5 * clamp01(q.bead.value);
-          if (b > 0.4) { const at = onEdge(W, H, p.spin); bodies.push(disc(s.width / 2 + at.x, cy + at.y, b)); }
+          if (b > 0.4) { const at = onRim(W, H, H / 2, p.spin); bodies.push(disc(s.width / 2 + at.x, cy + at.y, b)); }
           solid(s, bodies, Math.min(10, H * 0.24), 4 + 20 * Math.max(0, Math.min(1, j) * 2.2 * (1.4 - j)) * (moving ? 1 : 0.3));
           return moving || running;
         }} />
-      <span className="lm-label" aria-live="polite" style={{ paddingRight: gap + h * 0.45 }}>{text}</span>
-      <span className="lm-label" aria-hidden="true" style={{ width: h, height: h }}>{state === 'success' ? <Icon d={ICONS.check} size={18} /> : icon ?? <Icon d={ICONS.arrow} size={18} />}</span>
+      <span className="lm-label"><Words id={state}>{text}</Words></span>
+      {/* Apart, the body ends before the drop. Merged, the icon sits by the label, so the button draws in. */}
+      <span aria-hidden="true" style={{ flex: 'none', width: merged ? 0 : gap + h * 0.45, transition: SLIDE.replace('all', 'width') }} />
+      <span className="lm-label" aria-hidden="true" style={{ width: h, height: h, transform: merged ? 'translateX(-2px)' : undefined, transition: SLIDE.replace('all', 'transform') }}>
+        <span key={state === 'success' ? 1 : 0} className="lm-swap">{state === 'success' ? <Icon d={ICONS.check} size={18} draw /> : icon ?? <Icon d={ICONS.arrow} size={18} />}</span>
+      </span>
+      <span className="lm-sr" aria-live="polite">{text}</span>
     </button>
   );
 }

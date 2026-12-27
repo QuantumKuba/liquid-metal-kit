@@ -1,5 +1,5 @@
 /** What the liquid controls share: a canvas that fills its parent, their stylesheet, and small shape helpers. */
-import { useEffect, useMemo, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { canvasStyle, clamp01, CSS_METAL, ringMask } from './components';
 import { hexToUnit, type LiquidMaterial } from './materials';
 import { Spring } from './spring';
@@ -23,6 +23,14 @@ const CSS = `
 .lm-tabs>button[aria-checked=true],.lm-tabs>button[data-under]{color:var(--liquid-ink)}
 .lm-bar>[aria-current],.lm-bar>[data-under]{color:#0b0d0e}
 .lm-tabs[data-held]>button:not([data-under]),.lm-bar[data-held]>:not([data-under]){color:var(--liquid-soft)}
+.lm-words{position:relative;display:inline-flex;box-sizing:content-box;margin:-12px;padding:12px;overflow:hidden;white-space:pre;transition:width .3s cubic-bezier(.2,.8,.2,1);-webkit-mask:linear-gradient(90deg,transparent,#000 9px,#000 calc(100% - 9px),transparent);mask:linear-gradient(90deg,transparent,#000 9px,#000 calc(100% - 9px),transparent)}
+.lm-words>:first-child{position:absolute;visibility:hidden}
+.lm-letter{animation:lm-letter .28s cubic-bezier(.2,.8,.2,1) both}
+@keyframes lm-letter{from{opacity:0;filter:blur(8px)}}
+.lm-swap{display:inline-flex;animation:lm-swap .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes lm-swap{from{opacity:0;transform:scale(.5)}}
+.lm-draw{stroke-dasharray:20;animation:lm-draw .45s .1s cubic-bezier(.3,.9,.3,1) both}
+@keyframes lm-draw{from{stroke-dashoffset:20}}
 .lm-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .lm-layer{position:fixed;z-index:2147482000;font-size:15px;outline:none}
 .lm-layer>.lm-body{position:relative;opacity:0;transform:translateY(-4px);transition:opacity .1s,transform .1s}
@@ -172,10 +180,20 @@ export function solid(s: LiquidSurface, bodies: LiquidBody[], bevel: number, mer
 export const disc = (x: number, y: number, r: number): LiquidBody => ({ x, y, w: 2 * r, h: 2 * r, radius: r });
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 export const stepAll = (dt: number, springs: Spring[], eps?: number) => springs.map((s) => s.step(dt, eps)).some(Boolean);
-/** A point on the edge of a box, by angle from its centre. */
-export function onEdge(w: number, h: number, a: number): { x: number; y: number } {
-  const c = Math.cos(a), s = Math.sin(a), k = Math.min(w / 2 / Math.max(1e-3, Math.abs(c)), h / 2 / Math.max(1e-3, Math.abs(s)));
-  return { x: c * k, y: s * k };
+/** A point on the edge of a rounded box, from its centre: `turn` laps clockwise from the middle of its top. */
+export function onRim(w: number, h: number, radius: number, turn: number): { x: number; y: number } {
+  const r = Math.max(0.01, Math.min(radius, w / 2, h / 2)), sx = w - 2 * r, sy = h - 2 * r, arc = (Math.PI * r) / 2;
+  let d = (turn - Math.floor(turn)) * (2 * (sx + sy) + 4 * arc);
+  const corner = (cx: number, cy: number, from: number) => ({ x: cx + r * Math.cos(from + d / r), y: cy + r * Math.sin(from + d / r) });
+  if (d < sx / 2) return { x: d, y: -h / 2 };
+  if ((d -= sx / 2) < arc) return corner(sx / 2, -sy / 2, -Math.PI / 2);
+  if ((d -= arc) < sy) return { x: w / 2, y: -sy / 2 + d };
+  if ((d -= sy) < arc) return corner(sx / 2, sy / 2, 0);
+  if ((d -= arc) < sx) return { x: sx / 2 - d, y: h / 2 };
+  if ((d -= sx) < arc) return corner(-sx / 2, sy / 2, Math.PI / 2);
+  if ((d -= arc) < sy) return { x: -w / 2, y: sy / 2 - d };
+  if ((d -= sy) < arc) return corner(-sx / 2, -sy / 2, Math.PI);
+  return { x: -sx / 2 + d - arc, y: -h / 2 };
 }
 
 /** Growth of a panel out of a small drop at `seed` (canvas CSS px, without bleed), and back. */
@@ -346,6 +364,32 @@ export function LiquidTravel({ at, material, radius = 7, solid: filled = false, 
   );
 }
 
+/**
+ * A label that changes letter by letter, each coming out of a blur, in a box that slides to its
+ * new width. `id` names what it says now: the letters play when it changes, never on the first show.
+ * Text only: any other label comes in as one piece. The timing follows liquid-glass's action button.
+ */
+export function Words({ children, id }: { children: ReactNode; id: string }) {
+  const sizer = useRef<HTMLSpanElement>(null), first = useRef<string | null>(id), [width, setWidth] = useState<number>();
+  if (first.current !== id) first.current = null;
+  const live = first.current === null;
+  useIsoLayoutEffect(() => {
+    const el = sizer.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setWidth(el.offsetWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <span className="lm-words" aria-hidden="true" style={{ width }}>
+      <span ref={sizer}>{children}</span>
+      {typeof children === 'string' && live
+        ? <span key={id}>{Array.from(children, (c, i) => <span key={i} className="lm-letter" style={{ animationDelay: `${i * 12}ms` }}>{c}</span>)}</span>
+        : <span key={id} className={live ? 'lm-swap' : undefined}>{children}</span>}
+    </span>
+  );
+}
+
 /** Keep Tab inside `root`. */
 export function cycleTab(e: { key: string; shiftKey: boolean; preventDefault: () => void }, root: HTMLElement | null): void {
   if (e.key !== 'Tab' || !root) return;
@@ -358,8 +402,8 @@ export function cycleTab(e: { key: string; shiftKey: boolean; preventDefault: ()
 
 const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 /** The few icons the kit needs itself. */
-export function Icon({ d, size = 16 }: { d: string; size?: number }) {
-  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 16 16" {...line} style={{ position: 'relative', flex: 'none' }}><path d={d} /></svg>;
+export function Icon({ d, size = 16, draw }: { d: string; size?: number; draw?: boolean }) {
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 16 16" {...line} style={{ position: 'relative', flex: 'none' }}><path d={d} className={draw ? 'lm-draw' : undefined} /></svg>;
 }
 export const ICONS = {
   check: 'M3.2 8.4l3.2 3.2 6.4-7', cross: 'M4 4l8 8M12 4l-8 8', down: 'M4 6.2l4 4 4-4', right: 'M6.2 4l4 4-4 4', left: 'M9.8 4l-4 4 4 4',
