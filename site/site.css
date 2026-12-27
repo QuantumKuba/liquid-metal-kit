@@ -170,6 +170,7 @@ thead th{border-top:0}
 .look[aria-pressed=true]{color:var(--ink)}
 .look[aria-pressed=true]>span{box-shadow:inset 0 0 0 1px #ffffff26,0 0 0 3px var(--panel),0 0 0 5px var(--ink)}
 .lab p a{color:var(--ink)}
+.lab.small .looks{gap:4px}
 .lab.small .look{width:52px;font-size:11px}
 .lab.small .look>span{width:36px;height:36px}
 input[type=color]{width:32px;height:32px;padding:0;border:0;background:none;cursor:pointer}
