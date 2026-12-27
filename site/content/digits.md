@@ -19,7 +19,7 @@ also: percent, percentage, number, counter, loader, morph
 
 ## Motion
 
-The numerals are one piece of metal. When the value changes they do not swap: every part of the old figure flows to the nearest part of the new one, so a 3 closes into an 8 and a 9 thins into a 1. The flow runs on a spring and overshoots a little before it sets.
+The numerals are one piece of metal. When the value changes they do not swap: they swell, run together, and every part of the old figure flows to the nearest part of the new one, so a 3 closes into an 8 and a 9 thins into a 1. It takes a little over half a second. A new value that arrives on the way carries on from the shape the metal has at that moment.
 
 ## Any number
 

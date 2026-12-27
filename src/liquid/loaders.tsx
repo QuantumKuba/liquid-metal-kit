@@ -123,7 +123,7 @@ export function LiquidDigits({ value, format, locales = 'en-US', size = 72, font
   const cut = /^(.*?)\s*([^\d\s].*)$/.exec(font), css = `${cut?.[1] || 700} ${size}px ${cut?.[2] ?? 'system-ui'}`;
   const [box, setBox] = useState({ w: size * 0.62 * text.length, h: size * 0.8, asc: size * 0.74 });
   type Field = NonNullable<ReturnType<typeof buildSdf>>;
-  const p = useOnce(() => ({ melt: new Spring(1, 110, 13), key: '', text: '', from: null as Field | null, to: null as Field | null, now: null as Float32Array | null, flip: [null, null] as Array<Float32Array | null>, turn: 0 }));
+  const p = useOnce(() => ({ melt: new Spring(1, 24, 7.5), key: '', text: '', prev: '', from: null as Field | null, to: null as Field | null, now: null as Float32Array | null, flip: [null, null] as Array<Float32Array | null>, turn: 0 }));
   const cast = (s: LiquidSurface) => {
     const key = `${text}|${css}|${s.width}x${s.height}`;
     if (key === p.key) return;
@@ -133,10 +133,14 @@ export function LiquidDigits({ value, format, locales = 'en-US', size = 72, font
       ctx.fillText(what, s.width / 2, bleed + box.asc);
     }, 3);
     const to = field(text);
-    // From what is on screen this moment, when it fits; else from the old numerals drawn again at the new size.
-    const shown = p.now && to && p.now.length === to.data.length ? { ...to, data: p.now.slice() } : p.text && p.text !== text ? field(p.text) : null;
-    if (p.text !== text && shown && !prefersReducedMotion()) { p.from = shown; p.melt.snap(0); p.melt.target = 1; } else p.from = null;
-    p.to = to; p.text = text;
+    if (p.text !== text) {
+      // From what is on screen this moment when it fits, else from the old numerals drawn at this size.
+      const now = p.now && to && p.now.length === to.data.length ? { ...to, data: p.now.slice() } : null;
+      p.prev = p.text; p.text = text;
+      p.from = p.prev === '' || prefersReducedMotion() ? null : now ?? field(p.prev);
+      p.melt.snap(0); p.melt.target = 1;
+    } else if (p.from) p.from = field(p.prev); // The box took its new width in the middle of a melt: the same melt, drawn again at this size.
+    p.to = to;
     s.wake();
   };
   const { surface, fallback } = useLiquidSurface(host, canvas, {
@@ -145,13 +149,15 @@ export function LiquidDigits({ value, format, locales = 'en-US', size = 72, font
       s.shape.bevel = size * 0.085;
       s.shape.pattern = size * 0.9;
       const melting = p.from !== null && p.melt.step(dt, 0.004);
-      if (!melting || !p.from || !p.to) { p.from = null; p.now = null; s.shape.sdf = p.to; return false; }
+      if (!melting || !p.from || !p.to || p.from.data.length !== p.to.data.length) { p.from = null; p.now = null; s.shape.sdf = p.to; return false; }
       // Halfway between two shapes of distance is a shape that is half of each: the numerals flow into one another.
       const k = p.melt.value, a = p.from.data, b = p.to.data;
       // Two sheets in turn: the surface sends a field to the screen again only when it is another one.
       let out = p.flip[p.turn];
       if (!out || out.length !== b.length) out = p.flip[p.turn] = new Float32Array(b.length);
-      for (let i = 0; i < b.length; i++) out[i] = a[i] + (b[i] - a[i]) * k;
+      // On the way the metal runs together: the numerals swell into one soft piece, then draw back into the new ones.
+      const soft = size * 0.06 * Math.sin(Math.PI * Math.max(0, Math.min(1, k)));
+      for (let i = 0; i < b.length; i++) out[i] = a[i] + (b[i] - a[i]) * k - soft;
       p.turn = 1 - p.turn;
       p.now = out;
       s.shape.sdf = { ...p.to, data: out };
