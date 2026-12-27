@@ -12,7 +12,7 @@ export function Home() {
   const { ready, show } = useSite(), [formed, setFormed] = useState(false);
   // One drop is there first, and splits into the mark.
   useEffect(() => setFormed(true), []);
-  const Busy = PREVIEWS['button-busy'], Ring = PREVIEWS.ring, Wave = PREVIEWS.wave;
+  const Busy = PREVIEWS['button-busy'], Ring = PREVIEWS.ring, Wave = PREVIEWS.wave, Fluid = PREVIEWS.ferrofluid, Drip = PREVIEWS.drip, Digits = PREVIEWS.digits;
   return (
     <main className="home" id="content">
       <section className="hero">
@@ -32,6 +32,16 @@ export function Home() {
           <p>Mix it here. Everything on this site is made with the kit and wears what you choose, the docs included.</p>
         </div>
         <Lab />
+      </section>
+
+      <section className="band">
+        <h2>It is metal, so it answers a magnet</h2>
+        <p>Bring the pointer near. Drops gather and fall, spikes rise, and one number melts into the next.</p>
+        <div className="three">
+          <div><div className="stage" style={{ minHeight: 384 }}><Fluid /></div><h3>A magnet raises spikes</h3><p>The pointer is the magnet. <a href={docHref('ferrofluid')}>Ferrofluid</a> leans towards it, and <a href={docHref('magnet')}>any part</a> can do the same.</p></div>
+          <div><div className="stage" style={{ minHeight: 384 }}><Drip /></div><h3>Drops form and let go</h3><p>Anything can <a href={docHref('drip')}>drip</a>, <a href={docHref('splash')}>splash</a> under a press, or draw a <a href={docHref('trail')}>trail</a> of beads.</p></div>
+          <div><div className="stage" style={{ minHeight: 384 }}><Digits /></div><h3>Numbers are poured, not printed</h3><p>A percentage as <a href={docHref('digits')}>numerals of metal</a>, a <a href={docHref('vessel')}>vessel</a> that fills, or a <a href={docHref('loader')}>loader</a> with no number at all.</p></div>
+        </div>
       </section>
 
       <section className="band">
