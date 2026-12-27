@@ -81,7 +81,7 @@ export function LiquidRing({ children, flowing = true, material, thickness = 1.5
       {children}
       {fallback
         ? <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: radius, background: CSS_METAL, pointerEvents: 'none', ...ringMask(thickness) }} />
-        : <canvas ref={canvas} aria-hidden="true" style={canvasStyle(bleed)} />}
+        : <canvas ref={canvas} aria-hidden="true" width={0} height={0} style={canvasStyle(bleed)} />}
     </div>
   );
 }
@@ -142,7 +142,7 @@ export function LiquidProgress({ value, size = 64, thickness = 5, material, trac
       <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: '50%', boxShadow: `inset 0 0 0 ${thickness}px ${track}` }} />
       {fallback
         ? <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: `conic-gradient(#d5d8dd ${pct ?? 30}%, transparent 0)`, ...ringMask(thickness) }} />
-        : <canvas ref={canvas} aria-hidden="true" style={canvasStyle(bleed)} />}
+        : <canvas ref={canvas} aria-hidden="true" width={0} height={0} style={canvasStyle(bleed)} />}
       {children !== undefined && <span style={{ position: 'relative' }}>{children}</span>}
     </div>
   );
@@ -191,7 +191,7 @@ export function LiquidBar({ value, height = 8, material, track = 'rgba(128,132,1
       style={{ position: 'relative', height, borderRadius: height, background: track, ...style }}>
       {fallback
         ? <span aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, height: '100%', width: `${v * 100}%`, borderRadius: height, background: CSS_METAL }} />
-        : <canvas ref={canvas} aria-hidden="true" style={canvasStyle(bleed)} />}
+        : <canvas ref={canvas} aria-hidden="true" width={0} height={0} style={canvasStyle(bleed)} />}
     </div>
   );
 }
@@ -240,7 +240,7 @@ export function LiquidSwitch({ checked, onChange, label, size = 26, material, st
         background: checked ? 'rgba(148,153,163,.42)' : 'rgba(128,132,140,.22)', transition: 'background .25s', ...style }}>
       {fallback
         ? <span aria-hidden="true" style={{ position: 'absolute', top: 3, left: checked ? width - size + 3 : 3, width: size - 6, height: size - 6, borderRadius: '50%', background: CSS_METAL }} />
-        : <canvas ref={canvas} aria-hidden="true" style={canvasStyle(bleed)} />}
+        : <canvas ref={canvas} aria-hidden="true" width={0} height={0} style={canvasStyle(bleed)} />}
     </button>
   );
 }
@@ -253,12 +253,14 @@ export interface LiquidDropsProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   /** true keeps them roaming; false gathers them into one drop that rests. */
   active?: boolean;
   material?: LiquidMaterialProp;
-  /** Drops follow the pointer and scatter on press. */
+  /** Drops answer the pointer and scatter on press. */
   interactive?: boolean;
+  /** The pointer as a magnet: `pull` draws the drops to it, `push` drives them off. */
+  magnet?: 'pull' | 'push';
 }
 
 /** Loose drops of metal that wander, join and split. For empty and waiting states. */
-export function LiquidDrops({ count = 6, active = true, material, interactive = true, style, ...rest }: LiquidDropsProps) {
+export function LiquidDrops({ count = 6, active = true, material, interactive = true, magnet = 'pull', style, ...rest }: LiquidDropsProps) {
   const host = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const n = Math.max(1, Math.min(9, Math.round(count)));
   const sim = useRef({ t: 0, drops: [] as Array<{ x: number; y: number; vx: number; vy: number }>, pointer: null as { x: number; y: number } | null }).current;
@@ -281,11 +283,16 @@ export function LiquidDrops({ count = 6, active = true, material, interactive = 
           const a = sim.t * (0.55 + 0.09 * i) + i * 2.4, reach = active ? 1 : 0;
           let tx = W / 2 + reach * Math.cos(a) * W * (0.13 + 0.028 * i);
           let ty = H / 2 + reach * Math.sin(a * 1.17 + i) * H * (0.13 + 0.018 * i);
-          if (sim.pointer && !still) {
+          if (sim.pointer && !still && magnet === 'pull') {
             const pull = 0.75 - 0.05 * i;
             tx += (sim.pointer.x - tx) * pull; ty += (sim.pointer.y - ty) * pull;
           }
           let fx = (tx - d.x) * 26, fy = (ty - d.y) * 26;
+          if (sim.pointer && !still && magnet === 'push') {
+            // The like pole: the nearer the pointer, the harder a drop is driven off.
+            const dx = d.x - sim.pointer.x, dy = d.y - sim.pointer.y, l = Math.hypot(dx, dy) || 1, f = Math.max(0, 1 - l / (Math.min(W, H) * 0.7)) * 5200;
+            fx += (dx / l) * f; fy += (dy / l) * f;
+          }
           if (active) sim.drops.forEach((o, j) => {
             if (j === i) return;
             // Soft contact: drops overlap enough to join but never stack.
@@ -330,7 +337,7 @@ export function LiquidDrops({ count = 6, active = true, material, interactive = 
     <div {...handlers} {...rest} ref={host} style={{ position: 'relative', overflow: 'hidden', ...style }}>
       {fallback
         ? <span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '50%', width: 48, height: 48, margin: -24, borderRadius: '50%', background: CSS_METAL }} />
-        : <canvas ref={canvas} aria-hidden="true" style={canvasStyle(0)} />}
+        : <canvas ref={canvas} aria-hidden="true" width={0} height={0} style={canvasStyle(0)} />}
     </div>
   );
 }
@@ -394,7 +401,7 @@ export function LiquidMark({ path, viewBox, size = 48, material, flowing = true,
       style={{ position: 'relative', display: 'inline-block', width, height: size, flex: 'none', ...style }}>
       {fallback
         ? <svg aria-hidden="true" width={width} height={size} viewBox={`0 0 ${vw} ${vh}`}><path d={path} fill="#c9ccd2" fillRule="evenodd" /></svg>
-        : <canvas ref={canvas} aria-hidden="true" style={canvasStyle(bleed)} />}
+        : <canvas ref={canvas} aria-hidden="true" width={0} height={0} style={canvasStyle(bleed)} />}
     </span>
   );
 }

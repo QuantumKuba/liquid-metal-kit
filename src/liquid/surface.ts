@@ -25,8 +25,8 @@ export interface LiquidShape {
   fill: readonly [number, number, number, number];
   /** Angles in radians, clockwise from the top. Centred on the canvas unless `x` and `y` are given. */
   arc: { radius: number; thickness: number; start: number; sweep: number; x?: number; y?: number } | null;
-  /** Round-ended lines that merge with the bodies. */
-  strokes: Array<{ x1: number; y1: number; x2: number; y2: number; radius: number }>;
+  /** Round-ended lines that merge with the bodies. With `taper`, the radius at the far end: a spike or a neck. */
+  strokes: Array<{ x1: number; y1: number; x2: number; y2: number; radius: number; taper?: number }>;
   /** A metal rim drawn beside the bodies without merging. Centre and full size. */
   frame: { x: number; y: number; w: number; h: number; radius: number; thickness: number } | null;
   /** Distance at which bodies flow into the frame, CSS px. */
@@ -246,15 +246,15 @@ export class LiquidSurface {
     gl.uniform4f(u('u_arc'), s.arc?.radius ?? 0, s.arc?.thickness ?? 0, s.arc?.start ?? 0, s.arc?.sweep ?? 0);
     gl.uniform2f(u('u_arcAt'), s.arc?.x ?? this.width / 2, s.arc?.y ?? this.height / 2);
     const lines = Math.min(MAX_STROKES, s.strokes.length);
-    const ends = new Float32Array(MAX_STROKES * 4), widths = new Float32Array(MAX_STROKES);
+    const ends = new Float32Array(MAX_STROKES * 4), widths = new Float32Array(MAX_STROKES * 2);
     for (let i = 0; i < lines; i++) {
       const l = s.strokes[i];
       ends.set([l.x1, l.y1, l.x2, l.y2], i * 4);
-      widths[i] = l.radius;
+      widths.set([l.radius, l.taper ?? l.radius], i * 2);
     }
     gl.uniform1i(u('u_strokes'), lines);
     gl.uniform4fv(u('u_stroke'), ends);
-    gl.uniform1fv(u('u_strokeR'), widths);
+    gl.uniform2fv(u('u_strokeR'), widths);
     const f = s.frame;
     gl.uniform4f(u('u_frame'), f?.x ?? 0, f?.y ?? 0, (f?.w ?? 0) / 2, (f?.h ?? 0) / 2);
     gl.uniform2f(u('u_frameRT'), f?.radius ?? 0, f?.thickness ?? 0);

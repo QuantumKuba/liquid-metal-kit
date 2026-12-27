@@ -29,7 +29,7 @@
   <a href="https://quantumkuba.github.io/liquid-metal-kit/docs/button/"><img src="docs/parts.webp" width="800" alt="Six parts at work: a bead runs round a button while it saves, tabs and a switch move, a progress ring grows a drop, digits roll, a bar throws a droplet ahead, a slider stretches."></a>
 </p>
 
-- **27 animated components**: buttons, menus, dialogs, toasts, form fields, progress, navigation.
+- **35 animated components**: buttons, menus, dialogs, toasts, form fields, progress, loaders, navigation, droplets and magnets.
 - **Three logo effects and six view transitions**, which any part can wear.
 - **Real shapes with springs behind them**, drawn with WebGL2. No runtime dependencies besides React 18 or later.
 - **Works for everyone**: with a keyboard, a finger and a screen reader, and it respects reduced motion.
@@ -83,12 +83,15 @@ A bead of metal runs round the button until `save()` settles. The toast then rip
 | `LiquidSearch` | Search field. The glass sheds a drop that becomes the caret, and turns into a spinner while `searching`. |
 | `LiquidProgress` | Circular progress, or `value={null}` while the total is unknown. |
 | `LiquidBar` | Linear progress. Jumps throw a droplet ahead. |
-| `LiquidTabs` | One-of-many choice with arrow-key support. |
+| `LiquidTabs` | One-of-many choice with arrow-key support. Hold the frame and drag it to another choice. |
 | `LiquidSwitch` | On/off. |
-| `LiquidDrops` | Loose metal for empty and waiting states. |
+| `LiquidDrops` | Loose metal for empty and waiting states. The pointer is a magnet that pulls the drops or pushes them off. |
+| `LiquidDrip`, `LiquidSplash`, `LiquidTrail` | Droplets for any element: they drip off its edge, splash out of a press, or trail the pointer. |
+| `LiquidMagnet`, `LiquidFerrofluid` | Anything leans towards the pointer, and a drop of metal raises spikes at it. |
+| `LiquidLoader`, `LiquidVessel`, `LiquidDigits` | Waiting with no number, a vessel that fills with the percentage inside, and numerals of metal that melt into the next value. |
 | `LiquidMark` | Any SVG path cast in metal. |
 | `LiquidButton` | Sinks under a press, stretches when dragged. Return a promise from `onClick` and a bead runs round it until it settles. |
-| `LiquidActionButton` | One async action. Its arrow is a separate drop that melts in. `flood` turns the page afterwards. |
+| `LiquidActionButton` | One async action. Its arrow is a separate drop that melts in, and the label changes letter by letter. `flood` turns the page afterwards. |
 | `LiquidButtonGroup`, `…Item`, `…Separator` | Related actions in one body. |
 | `LiquidBadge` | Small label; `run` moves the text through it. |
 | `LiquidCard` | Pane whose rim leans to the pointer. |

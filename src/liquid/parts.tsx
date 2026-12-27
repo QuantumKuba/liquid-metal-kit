@@ -128,7 +128,7 @@ export function Metal({ step, material, flowing, bleed = 0, api, still, onResize
   const { surface, fallback } = useLiquidSurface(host, canvas, { step, material, flowing, bleed, onResize });
   useIsoLayoutEffect(() => { if (api) api.current = surface.current; });
   if (fallback) return <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', pointerEvents: 'none', ...still }} />;
-  return <canvas ref={(c) => { canvas.current = c; if (c) host.current = c.parentElement; }} aria-hidden="true" style={canvasStyle(bleed)} />;
+  return <canvas ref={(c) => { canvas.current = c; if (c) host.current = c.parentElement; }} aria-hidden="true" width={0} height={0} style={canvasStyle(bleed)} />;
 }
 export const stillSolid = (radius: number | string): CSSProperties => ({ background: CSS_METAL, borderRadius: radius });
 export const stillRim = (radius: number | string, t = 1.5): CSSProperties => ({ background: CSS_METAL, borderRadius: radius, ...ringMask(t) });

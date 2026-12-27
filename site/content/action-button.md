@@ -19,7 +19,19 @@ also: async button, loading button, submit, promise, spinner
 
 ## Motion
 
-The arrow sits a few pixels away and leans out when you come near. On a press it runs into the button and the two become one body, with a bead circling while the work runs. When it succeeds the whole piece swells once, and after `resetAfter` the drop splits off again.
+The arrow sits a few pixels away and leans out when you come near. On a press it runs into the button and the two become one body. The button draws in to fit its new label, which arrives letter by letter out of a blur, and a bead sets off round the rim from the place the drop went in. When the work succeeds the whole piece swells once and a check draws itself. After `resetAfter` the drop splits off again.
+
+## Split it off yourself
+
+With `resetAfter={0}` the two stay joined after a success. Change `resetKey` and the drop springs out again, ready for the next press.
+
+::preview action-button-pay
+
+## Sizes and icons
+
+`icon` replaces the arrow in the drop.
+
+::preview action-button-sizes
 
 ## When it fails
 

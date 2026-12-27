@@ -219,7 +219,7 @@ export function LiquidSearch({
               </g>
             </svg>
           </>
-        : <canvas ref={canvas} aria-hidden="true" style={canvasStyle(0)} />}
+        : <canvas ref={canvas} aria-hidden="true" width={0} height={0} style={canvasStyle(0)} />}
     </form>
   );
 }

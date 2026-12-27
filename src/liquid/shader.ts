@@ -12,7 +12,7 @@
 import { GLSL_LOOKS } from './effects/looks';
 
 export const MAX_BODIES = 24;
-export const MAX_STROKES = 4;
+export const MAX_STROKES = 12;
 
 export const GLSL_NOISE = `vec3 permute(vec3 x){ return mod(((x*34.)+1.)*x, 289.); }
 float snoise(vec2 v){
@@ -65,7 +65,7 @@ uniform vec4 u_arc;       // radius, thickness, start, sweep (radians)
 uniform vec2 u_arcAt;     // arc centre
 uniform int u_strokes;
 uniform vec4 u_stroke[${MAX_STROKES}];  // line from xy to zw
-uniform float u_strokeR[${MAX_STROKES}];
+uniform vec2 u_strokeR[${MAX_STROKES}];  // radius at xy and at zw
 uniform vec4 u_frame;     // centre xy, half size xy of a metal frame
 uniform vec2 u_frameRT;   // corner radius, thickness (0 = no frame)
 uniform vec4 u_wave;      // origin xy, distance travelled, added thickness
@@ -117,7 +117,7 @@ float field(vec2 p){
     if (i >= u_strokes) break;
     vec2 a = p - u_stroke[i].xy, b = u_stroke[i].zw - u_stroke[i].xy;
     float t = clamp(dot(a, b) / max(dot(b, b), 1e-4), 0., 1.);
-    d = smin(d, length(a - b*t) - u_strokeR[i], u_merge);
+    d = smin(d, length(a - b*t) - mix(u_strokeR[i].x, u_strokeR[i].y, t), u_merge);
   }
   for (int i = 0; i < ${MAX_BODIES}; i++) {
     if (i >= u_count) break;
