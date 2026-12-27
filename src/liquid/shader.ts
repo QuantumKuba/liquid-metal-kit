@@ -12,7 +12,7 @@
 import { GLSL_LOOKS } from './effects/looks';
 
 export const MAX_BODIES = 24;
-export const MAX_STROKES = 12;
+export const MAX_STROKES = 32;
 
 export const GLSL_NOISE = `vec3 permute(vec3 x){ return mod(((x*34.)+1.)*x, 289.); }
 float snoise(vec2 v){

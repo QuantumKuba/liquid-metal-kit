@@ -378,10 +378,10 @@ Progress as a level of metal that rises and slops, with the percentage inside. `
 ### LiquidDigits
 
 ```tsx
-<LiquidDigits value={done / total} format={{ style: 'percent' }} size={64} />
+<LiquidDigits value={done / total} format={{ style: 'percent' }} places={4} size={64} />
 ```
 
-A number cast in metal whose numerals melt into the next value. `format` is `Intl.NumberFormatOptions`, `locales`, `size` [72] is the height in px, `font` [700 Inter], `flowing`.
+A number as moulds of seven channels: when it changes, metal runs out of the channels it leaves and into the ones it needs. `format` is `Intl.NumberFormatOptions`, `locales`, `size` [72] is the height in px, `places` keeps that many places so the width holds still (4 for a percentage), `mould` [true] shows the empty channels, `flowing`. Numerals, `.`, `,`, `-` and `%` are metal; other characters are plain text beside them.
 
 ### LiquidDrops
 

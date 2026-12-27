@@ -1,12 +1,11 @@
 /** Loaders: metal that keeps moving while there is no number, a vessel that fills when there is one, and numerals of metal. */
-import { useEffect, useRef, useState, type HTMLAttributes } from 'react';
+import { useRef, type HTMLAttributes } from 'react';
 import { canvasStyle, clamp01, CSS_METAL } from './components';
 import { LiquidCounter } from './controls';
 import { disc, Metal, solid, useKitStyles, useOnce } from './parts';
-import { buildSdf } from './sdf';
 import { Spring } from './spring';
 import { prefersReducedMotion, type LiquidBody, type LiquidSurface } from './surface';
-import { useIsoLayoutEffect, useLiquidSurface, type LiquidMaterialProp } from './useLiquidSurface';
+import { useLiquidSurface, type LiquidMaterialProp } from './useLiquidSurface';
 
 // ─── Loader ──────────────────────────────────────────────────────────────
 
@@ -109,81 +108,143 @@ export interface LiquidDigitsProps extends Omit<HTMLAttributes<HTMLSpanElement>,
   locales?: Intl.LocalesArgument;
   /** Height of the numerals, CSS px. */
   size?: number;
-  /** Font of the numerals, as in CSS and without a size, such as `700 Inter`. */
-  font?: string;
+  /** Fewest places shown. Unused ones on the left stay as empty moulds, so a loader keeps its width from 0 to 100. */
+  places?: number;
+  /** Shows the empty channels of each numeral. */
+  mould?: boolean;
   flowing?: boolean;
   material?: LiquidMaterialProp;
 }
 
-/** A number cast in metal. When it changes, the old numerals melt into the new ones. */
-export function LiquidDigits({ value, format, locales = 'en-US', size = 72, font = '700 Inter, system-ui, sans-serif', flowing = true, material, className = '', style, ...rest }: LiquidDigitsProps) {
-  useKitStyles();
-  const text = new Intl.NumberFormat(locales, format).format(value);
-  const host = useRef<HTMLSpanElement>(null), canvas = useRef<HTMLCanvasElement>(null), bleed = Math.ceil(size * 0.14);
-  const cut = /^(.*?)\s*([^\d\s].*)$/.exec(font), css = `${cut?.[1] || 700} ${size}px ${cut?.[2] ?? 'system-ui'}`;
-  const [box, setBox] = useState({ w: size * 0.62 * text.length, h: size * 0.8, asc: size * 0.74 });
-  type Field = NonNullable<ReturnType<typeof buildSdf>>;
-  const p = useOnce(() => ({ melt: new Spring(1, 24, 7.5), key: '', text: '', prev: '', from: null as Field | null, to: null as Field | null, now: null as Float32Array | null, flip: [null, null] as Array<Float32Array | null>, turn: 0 }));
-  const cast = (s: LiquidSurface) => {
-    const key = `${text}|${css}|${s.width}x${s.height}`;
-    if (key === p.key) return;
-    p.key = key;
-    const field = (what: string) => buildSdf(s.width, s.height, (ctx) => {
-      ctx.font = css; ctx.textAlign = 'center';
-      ctx.fillText(what, s.width / 2, bleed + box.asc);
-    }, 3);
-    const to = field(text);
-    if (p.text !== text) {
-      // From what is on screen this moment when it fits, else from the old numerals drawn at this size.
-      const now = p.now && to && p.now.length === to.data.length ? { ...to, data: p.now.slice() } : null;
-      p.prev = p.text; p.text = text;
-      p.from = p.prev === '' || prefersReducedMotion() ? null : now ?? field(p.prev);
-      p.melt.snap(0); p.melt.target = 1;
-    } else if (p.from) p.from = field(p.prev); // The box took its new width in the middle of a melt: the same melt, drawn again at this size.
-    p.to = to;
-    s.wake();
-  };
-  const { surface, fallback } = useLiquidSurface(host, canvas, {
-    material, flowing, bleed, onResize: cast,
+// A numeral is a mould of seven channels between six corners: top, right upper, right lower, bottom, left lower, left upper, middle.
+const CHANNELS = [[0, 1], [1, 3], [3, 5], [4, 5], [2, 4], [0, 2], [2, 3]] as const;
+const FILLED: Record<string, string> = { 0: '1111110', 1: '0110000', 2: '1101101', 3: '1111001', 4: '0110011', 5: '1011011', 6: '1011111', 7: '1110000', 8: '1111111', 9: '1111011', '-': '0000001', '\u2212': '0000001', '\u2007': '0000000' };
+type Kind = 'numeral' | 'dot' | 'comma' | 'colon' | 'percent' | 'gap';
+const KINDS: Record<string, Kind> = { '.': 'dot', ',': 'comma', ':': 'colon', '%': 'percent', ' ': 'gap', '\u00a0': 'gap', '\u202f': 'gap' };
+const kindOf = (c: string): Kind | null => (c in FILLED ? 'numeral' : KINDS[c] ?? null);
+/** Widths as shares of the height. */
+const WIDE: Record<Kind, number> = { numeral: 0.56, dot: 0.15, comma: 0.15, colon: 0.15, percent: 0.62, gap: 0.2 };
+const GROOVE = 'rgba(128,132,140,.17)';
+const SLANT = 0.1;
+/** Radius of a drop of the percent sign, as a share of the height. */
+const PCT = 0.125;
+
+interface Place { kind: Kind; shows: string; on: Spring; channels: Array<{ fill: Spring; end: 0 | 1 }> }
+
+/** Sets a place to a new numeral: says which channels drain and which fill, and from which corner. */
+function pour(q: Place, c: string): void {
+  const next = FILLED[c] ?? '', old = q.channels.map((k) => k.fill.target === 1);
+  const corners = (lit: (i: number) => boolean) => new Set(CHANNELS.flatMap((ab, i) => (lit(i) ? ab : [])));
+  const stays = corners((i) => old[i] && next[i] === '1'), wet = corners((i) => old[i]), keeps = corners((i) => next[i] === '1');
+  q.channels.forEach((k, i) => {
+    const [a, b] = CHANNELS[i], lit = next[i] === '1';
+    if (lit === old[i]) return;
+    // Metal comes in from a corner that already holds some, and runs out towards one that keeps some.
+    const from = lit ? (stays.has(a) ? 0 : stays.has(b) ? 1 : wet.has(b) && !wet.has(a) ? 1 : 0) : keeps.has(a) ? 0 : keeps.has(b) ? 1 : 1;
+    if (k.fill.value < 0.05 || k.fill.value > 0.95) k.end = from;
+    // It runs out quickly and comes in slowly, so the old numeral lets go before the new one has set.
+    k.fill.stiffness = lit ? 58 : 150; k.fill.damping = lit ? 12.5 : 20;
+    k.fill.target = lit ? 1 : 0;
+  });
+  q.shows = c;
+}
+
+/** One run of numerals in one piece of metal. */
+function Mould({ chars, size, mould, flowing, material }: { chars: string[]; size: number; mould: boolean; flowing: boolean; material?: LiquidMaterialProp }) {
+  const host = useRef<HTMLSpanElement>(null), canvas = useRef<HTMLCanvasElement>(null);
+  const t = size * 0.15, r = t / 2, bleed = Math.ceil(t), space = size * 0.15;
+  let x = 0;
+  const cells = chars.map((c) => { const kind = kindOf(c) ?? 'gap', w = WIDE[kind] * size, cell = { c, kind, x, w }; x += w + space; return cell; });
+  const width = Math.max(1, x - space + size * SLANT);
+  // Kept from the right, so the ones stay the ones when the number grows.
+  const places = useOnce(() => [] as Place[]);
+  // The numerals lean a little, as on a good display: every point above the middle sits further right.
+  const lean = (px: number, py: number) => ({ x: px + (size / 2 - py) * SLANT + size * SLANT * 0.5, y: py });
+  const corner = (cell: { x: number; w: number }, n: number) => lean(cell.x + (n % 2 === 0 ? r : cell.w - r), n < 2 ? r : n < 4 ? size / 2 : size - r);
+  const slash = (cell: { x: number; w: number }) => [lean(cell.x + cell.w - r, r), lean(cell.x + r, size - r)] as const;
+  const { fallback } = useLiquidSurface(host, canvas, {
+    material, flowing, bleed,
     step: (dt, s) => {
-      s.shape.bevel = size * 0.085;
-      s.shape.pattern = size * 0.9;
-      const melting = p.from !== null && p.melt.step(dt, 0.004);
-      if (!melting || !p.from || !p.to || p.from.data.length !== p.to.data.length) { p.from = null; p.now = null; s.shape.sdf = p.to; return false; }
-      // Halfway between two shapes of distance is a shape that is half of each: the numerals flow into one another.
-      const k = p.melt.value, a = p.from.data, b = p.to.data;
-      // Two sheets in turn: the surface sends a field to the screen again only when it is another one.
-      let out = p.flip[p.turn];
-      if (!out || out.length !== b.length) out = p.flip[p.turn] = new Float32Array(b.length);
-      // On the way the metal runs together: the numerals swell into one soft piece, then draw back into the new ones.
-      const soft = size * 0.06 * Math.sin(Math.PI * Math.max(0, Math.min(1, k)));
-      for (let i = 0; i < b.length; i++) out[i] = a[i] + (b[i] - a[i]) * k - soft;
-      p.turn = 1 - p.turn;
-      p.now = out;
-      s.shape.sdf = { ...p.to, data: out };
-      return true;
+      const strokes: LiquidSurface['shape']['strokes'] = [], bodies: LiquidBody[] = [];
+      let moving = false;
+      places.length = cells.length;
+      cells.forEach((cell, i) => {
+        const at = cells.length - 1 - i, o = bleed;
+        let q = places[at];
+        if (!q || q.kind !== cell.kind) q = places[at] = { kind: cell.kind, shows: '', on: new Spring(0, 90, 14), channels: CHANNELS.map((_, n) => ({ fill: new Spring(0, 58 + n * 4, 12.5), end: 0 as 0 | 1 })) };
+        if (q.shows !== cell.c) { if (cell.kind === 'numeral') pour(q, cell.c); else q.shows = cell.c; }
+        q.on.target = 1;
+        if (q.on.step(dt, 0.004)) moving = true;
+        const on = Math.max(0, q.on.value), mid = cell.x + cell.w / 2;
+        const bead = (px: number, py: number, radius: number) => { const at = lean(px, py); bodies.push(disc(at.x + o, at.y + o, radius)); };
+        if (cell.kind === 'numeral') q.channels.forEach((k, n) => {
+          if (k.fill.step(dt, 0.003)) moving = true;
+          const f = clamp01(k.fill.value);
+          if (f < 0.02) return;
+          const a = corner(cell, CHANNELS[n][k.end]), b = corner(cell, CHANNELS[n][1 - k.end]), thick = r * Math.min(1, f * 4);
+          // The front of running metal is a bead a little fatter than what follows it.
+          strokes.push({ x1: a.x + o, y1: a.y + o, x2: a.x + (b.x - a.x) * f + o, y2: a.y + (b.y - a.y) * f + o, radius: thick, taper: thick * (1 + 0.28 * Math.min(1, Math.abs(k.fill.velocity) * 0.3)) });
+        });
+        else if (cell.kind === 'dot' || cell.kind === 'comma') {
+          bead(mid, size - r, r * 1.05 * on);
+          const a = lean(mid, size - r);
+          if (cell.kind === 'comma') strokes.push({ x1: a.x + o, y1: a.y + o, x2: a.x + o - r * 0.8 * on, y2: a.y + o + r * 1.5 * on, radius: r * 0.7 * on, taper: r * 0.25 * on });
+        } else if (cell.kind === 'colon') { bead(mid, size * 0.3, r * 1.05 * on); bead(mid, size * 0.72, r * 1.05 * on); }
+        else if (cell.kind === 'percent') {
+          // Two drops and the stroke between them, poured from the top.
+          const [top, foot] = slash(cell), f = clamp01(on);
+          bead(cell.x + PCT * size, PCT * size, PCT * size * on); bead(cell.x + cell.w - PCT * size, size - PCT * size, PCT * size * on);
+          strokes.push({ x1: top.x + o, y1: top.y + o, x2: top.x + (foot.x - top.x) * f + o, y2: top.y + (foot.y - top.y) * f + o, radius: r * 0.8 });
+        }
+      });
+      s.shape.strokes = strokes;
+      // Joined corners would swell if they merged far: just enough to weld them.
+      solid(s, bodies, r * 0.95, t * 0.22, size * 1.5);
+      return moving;
     },
   });
-  // The box follows the numerals. Measured with the font the page really has, once it has loaded.
-  useIsoLayoutEffect(() => {
-    const measure = () => {
-      const ctx = document.createElement('canvas').getContext('2d');
-      if (!ctx) return;
-      ctx.font = css;
-      const asc = ctx.measureText('0123456789').actualBoundingBoxAscent, w = Math.ceil(ctx.measureText(text).width), h = Math.ceil(asc + size * 0.06);
-      setBox((old) => (old.w === w && old.h === h && old.asc === asc ? old : { w, h, asc }));
-    };
-    measure();
-    document.fonts?.load(css, text).then(measure, () => {});
-  }, [text, css, size]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: cast again when what it says or how it is set changes
-  useEffect(() => { if (surface.current) cast(surface.current); }, [text, css, box]);
+  const line = (a: { x: number; y: number }, b: { x: number; y: number }, key: string, stroke: string) => <line key={key} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={stroke} />;
   return (
-    <span {...rest} ref={host} className={`lm ${className}`} style={{ display: 'inline-block', width: box.w, height: box.h, flex: 'none', verticalAlign: 'baseline', ...style }}>
+    <span ref={host} aria-hidden="true" style={{ position: 'relative', display: 'inline-block', width, height: size, flex: 'none' }}>
+      {(mould || fallback) && (
+        <svg width={width} height={size} viewBox={`0 0 ${width} ${size}`} fill="none" strokeWidth={t * 0.78} strokeLinecap="round" style={{ position: 'absolute', inset: 0, overflow: 'visible' }}>
+          {cells.map((cell, i) => {
+            const k = `${i}`;
+            if (cell.kind === 'numeral') return CHANNELS.map(([a, b], n) => {
+              const lit = fallback && FILLED[cell.c][n] === '1';
+              return mould || lit ? line(corner(cell, a), corner(cell, b), `${k}-${n}`, lit ? '#c9ccd2' : GROOVE) : null;
+            });
+            if (cell.kind === 'gap') return null;
+            const mid = cell.x + cell.w / 2, ink = fallback ? '#c9ccd2' : GROOVE, dot = (px: number, py: number, radius: number) => { const at = lean(px, py); return <circle key={`${k}-${py}`} cx={at.x} cy={at.y} r={radius} fill={ink} />; };
+            if (cell.kind === 'percent') return [line(...slash(cell), k, ink), dot(cell.x + PCT * size, PCT * size, PCT * size * 0.9), dot(cell.x + cell.w - PCT * size, size - PCT * size, PCT * size * 0.9)];
+            return (cell.kind === 'colon' ? [size * 0.3, size * 0.72] : [size - r]).map((y) => dot(mid, y, r));
+          })}
+        </svg>
+      )}
+      {!fallback && <canvas ref={canvas} width={0} height={0} style={canvasStyle(bleed)} />}
+    </span>
+  );
+}
+
+/** A number as moulds of seven channels. When it changes, metal runs out of the channels it leaves and into the ones it needs. */
+export function LiquidDigits({ value, format, locales = 'en-US', size = 72, places = 0, mould = true, flowing = true, material, className = '', style, ...rest }: LiquidDigitsProps) {
+  useKitStyles();
+  const text = new Intl.NumberFormat(locales, format).format(value), chars = [...text.padStart(places, '\u2007')];
+  // Runs of what the moulds can show, of four numerals at the most each, cut from the right. Anything else is plain text between them.
+  const runs: Array<{ metal: boolean; chars: string[] }> = [];
+  let held = 0;
+  for (let i = chars.length - 1; i >= 0; i--) {
+    const kind = kindOf(chars[i]), metal = kind !== null;
+    if (runs.length === 0 || runs[0].metal !== metal || (kind === 'numeral' && held === 4)) { runs.unshift({ metal, chars: [] }); held = 0; }
+    runs[0].chars.unshift(chars[i]);
+    if (kind === 'numeral') held++;
+  }
+  return (
+    <span {...rest} className={`lm ${className}`} style={{ display: 'inline-flex', alignItems: 'center', gap: size * 0.15, height: size, flex: 'none', verticalAlign: 'baseline', ...style }}>
       <span className="lm-sr">{text}</span>
-      {fallback
-        ? <span aria-hidden="true" style={{ font: css, lineHeight: `${box.h}px`, whiteSpace: 'nowrap', background: CSS_METAL, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>{text}</span>
-        : <canvas ref={canvas} aria-hidden="true" width={0} height={0} style={canvasStyle(bleed)} />}
+      {runs.map((run, i) => (run.metal
+        ? <Mould key={runs.length - i} chars={run.chars} size={size} mould={mould} flowing={flowing} material={material} />
+        : <span key={runs.length - i} aria-hidden="true" style={{ fontSize: size * 0.86, fontWeight: 600, lineHeight: 1 }}>{run.chars.join('')}</span>))}
     </span>
   );
 }

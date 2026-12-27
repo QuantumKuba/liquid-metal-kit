@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react';
 import { LiquidBar, LiquidDigits } from 'liquid-metal-kit';
 
-// The number and a bar together, counting by themselves.
+// The number and a bar together, counting by themselves. `places` holds the width from 0% to 100%.
 export default function Loading() {
   const [done, setDone] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setDone((d) => (d >= 1 ? 0 : Math.min(1, d + 0.01 + Math.random() * 0.08))), 600);
+    const t = setInterval(() => setDone((d) => (d >= 1 ? 0 : Math.min(1, d + 0.01 + Math.random() * 0.08))), 800);
     return () => clearInterval(t);
   }, []);
   return (
-    <div className="col" style={{ width: 'min(300px, 100%)', gap: 14 }}>
-      <LiquidDigits value={done} format={{ style: 'percent' }} size={48} />
+    <div className="col" style={{ width: 'min(300px, 100%)', gap: 16 }}>
+      <LiquidDigits value={done} format={{ style: 'percent' }} places={4} size={44} />
       <LiquidBar label="Loading" value={done} />
     </div>
   );
