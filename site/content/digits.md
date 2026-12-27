@@ -1,8 +1,8 @@
 ---
 title: Digits
 component: LiquidDigits
-description: A number as moulds of seven channels. When it changes, metal runs out of the channels it leaves and into the ones it needs.
-also: percent, percentage, number, counter, loader, seven segment, display, clock
+description: A number in one piece of metal, with smooth round numerals. When it changes, the new number is poured down through the old one.
+also: percent, percentage, number, numerals, counter, loader, clock, chrome type
 ---
 ::preview digits
 
@@ -11,7 +11,7 @@ also: percent, percentage, number, counter, loader, seven segment, display, cloc
 - A figure that is the point of the page, such as a price, a score, a total or a clock.
 :::not
 - Numbers in running text or tables. Use a [Counter](counter).
-- Words. The moulds hold numerals, and anything else is set as plain text beside them.
+- Words. It is made for numerals and the signs that go with them.
 :::end
 
 ::install
@@ -19,27 +19,39 @@ also: percent, percentage, number, counter, loader, seven segment, display, cloc
 
 ## Motion
 
-Each numeral is a mould: seven channels between six corners, which show faintly while they are empty. A number is the metal lying in some of them.
+A number is one piece of metal: round numerals, each bent from a single tube.
 
-When the value changes, only the channels that differ move. Metal runs out of the ones the new numeral does not need, towards a corner that keeps some, and then runs into the ones it does need from a corner that is already wet. The front of the running metal is a bead a little fatter than what follows it. A 5 becomes a 6 by one channel filling; an 8 becomes a 1 by five of them draining.
+When the value changes, the new number is poured in from the top. A front runs down through the piece: above it the metal already has its new shape, below it still the old one, and at the front itself the two run together in a swell. Numerals that stay the same only bulge for a moment as the front passes through them.
 
-Nothing is measured or redrawn from a font when the number changes, so a number that changes every frame costs no more than one that holds still.
+Each numeral is shaped once and kept. A change only sets shapes it already has side by side, so nothing is measured or read back while the page is running.
 
 ## Keeping its width
 
-With `places` the number always takes at least that many places, and the unused ones on the left stay as empty moulds. A loader then holds its width from 0% to 100%.
+With `places` the number always takes at least that many places. A loader then holds its width from 0% to 100%.
 
 ::preview digits-loader
 
+## The numerals
+
+The kit draws its own round numerals. With `font` it takes them from any font the page has loaded, in any weight.
+
+::preview digits-shapes
+
 ## Any number
 
-`format` takes the options of `Intl.NumberFormat`. The moulds hold numerals, a decimal point, a separator, a minus and a percent sign. Anything else, such as a currency sign, is set as plain text beside them. `mould={false}` hides the empty channels.
+`format` takes the options of `Intl.NumberFormat`: money, separators, a fixed number of places.
 
 ::preview digits-kinds
 
+## In an effect
+
+`material` takes a metal, a mix of your own, or one of the effects.
+
+::preview digits-effects
+
 ## A clock
 
-Several can stand side by side. Each second only the channels that differ move.
+Several can stand side by side.
 
 ::preview digits-clock
 
@@ -47,6 +59,6 @@ Several can stand side by side. Each second only the channels that differ move.
 
 ## Accessibility
 
-- Screen readers get the number as text. The moulds and the metal are hidden from them.
-- With reduced motion the metal is in its new channels at once.
-- Without WebGL2 the filled channels are drawn in plain grey.
+- Screen readers get the number as text. The metal is hidden from them.
+- With reduced motion the new number is there at once.
+- Without WebGL2 the number is set in still metal.

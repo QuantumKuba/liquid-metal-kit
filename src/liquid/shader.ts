@@ -76,6 +76,9 @@ uniform float u_bevel;
 uniform float u_pattern;  // CSS px per unit of reflection pattern
 uniform bool u_hasSdf;
 uniform sampler2D u_sdf;
+uniform bool u_hasSdfTo;
+uniform sampler2D u_sdfTo;
+uniform vec3 u_pour;      // where the front is down the canvas (0..1), how tall it is, and its swell in CSS px
 uniform vec3 u_light, u_dark, u_accentA, u_accentB;
 uniform float u_accent;   // share of the metal the accents cover
 uniform float u_frameMerge;
@@ -111,7 +114,15 @@ float field(vec2 p){
     p -= u_dent.zw * exp(-dot(q, q) / (2.*u_dentSize*u_dentSize));
   }
   float d = 1e4;
-  if (u_hasSdf) d = texture(u_sdf, p / u_size).r;
+  if (u_hasSdf) {
+    vec2 uv = p / u_size;
+    d = texture(u_sdf, uv).r;
+    if (u_hasSdfTo) {
+      // Above the front it is the new shape already, below it still the old one, and at the front the metal of both runs together.
+      float front = (uv.y - u_pour.x) / u_pour.y;
+      d = mix(d, texture(u_sdfTo, uv).r, smoothstep(1., -1., front)) - u_pour.z * exp(-1.7 * front * front);
+    }
+  }
   if (u_arc.y > 0. && u_arc.w > 0.) d = min(d, arc(p - u_arcAt));
   for (int i = 0; i < ${MAX_STROKES}; i++) {
     if (i >= u_strokes) break;

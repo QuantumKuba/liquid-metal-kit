@@ -21,7 +21,7 @@ export function Header() {
       </nav>
       <div className="tools">
         <button type="button" className="find" onClick={search} aria-label="Search the docs" aria-keyshortcuts="Meta+K Control+K"><Icon name="search" /><span>Search</span><kbd>⌘K</kbd></button>
-        <LiquidPopover trigger={<span className="swatch" />} label="Metal and accent colours" align="end" button={{ 'aria-label': 'Change the metal', size: 'md', style: { padding: 0, width: 40 } }}><Lab small /></LiquidPopover>
+        <LiquidPopover trigger={<span className="swatch" />} label="What every part is made of" align="end" button={{ 'aria-label': 'Change the metal or wear an effect', size: 'md', style: { padding: 0, width: 40 } }}><Lab small /></LiquidPopover>
         <button type="button" className="tool" aria-label={light ? 'Switch to dark' : 'Switch to light'} onClick={(e) => setLight(!light, e.currentTarget)}><Icon name={light ? 'moon' : 'sun'} size={18} /></button>
         <a className="tool" href={REPO} aria-label="Source on GitHub"><GitHub /></a>
       </div>

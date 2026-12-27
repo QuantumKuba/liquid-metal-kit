@@ -31,6 +31,7 @@ const CSS = `
 @keyframes lm-swap{from{opacity:0;transform:scale(.5)}}
 .lm-draw{stroke-dasharray:20;animation:lm-draw .45s .1s cubic-bezier(.3,.9,.3,1) both}
 @keyframes lm-draw{from{stroke-dashoffset:20}}
+.lm-float{position:absolute;left:50%;top:0;max-width:calc(100% - 10px);overflow:hidden;text-overflow:ellipsis;padding:.24em .66em;border-radius:99px;line-height:1.2;white-space:nowrap;color:var(--liquid-ink);background:color-mix(in srgb,var(--liquid-panel) 70%,transparent);-webkit-backdrop-filter:blur(9px) saturate(1.3);backdrop-filter:blur(9px) saturate(1.3);box-shadow:inset 0 0 0 1px var(--liquid-line),0 4px 14px #00000040;will-change:transform}
 .lm-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .lm-layer{position:fixed;z-index:2147482000;font-size:15px;outline:none}
 .lm-layer>.lm-body{position:relative;opacity:0;transform:translateY(-4px);transition:opacity .1s,transform .1s}

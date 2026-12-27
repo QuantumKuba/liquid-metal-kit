@@ -41,8 +41,13 @@ export interface LiquidShape {
   /** Size of the reflection pattern, CSS px. */
   pattern: number;
   /** Signed distances in CSS px covering the canvas, for logos and glyphs. */
-  sdf: { data: Float32Array; width: number; height: number } | null;
+  sdf: LiquidField | null;
+  /** A second shape that takes the place of `sdf` from the top down, as `pour` goes from 0 to 1. A swell of metal runs at the front. */
+  sdfTo: LiquidField | null;
+  pour: number;
 }
+/** Signed distances in CSS px, negative inside, in rows from the top left. Keep the same `data` for the same shape: it is sent to the graphics card once. */
+export interface LiquidField { data: Float32Array; width: number; height: number }
 
 /** Advances physics and updates `surface.shape`. Returns true while moving. */
 export type LiquidStep = (dt: number, surface: LiquidSurface) => boolean;
@@ -53,6 +58,8 @@ export interface LiquidConfig {
   /** Highest device pixel ratio to render at. */
   maxDpr: number;
 }
+/** Height of the front of a pour, as a share of the canvas. */
+const POUR_BAND = 0.17;
 const config: LiquidConfig = { maxFlowing: Number.POSITIVE_INFINITY, maxDpr: 3 };
 export function setLiquidConfig(patch: Partial<LiquidConfig>): void {
   Object.assign(config, patch);
@@ -109,7 +116,7 @@ function acquire(): GL | null {
     canvas.addEventListener('webglcontextrestored', () => {
       g.use = setup(gl);
       g.lost = false;
-      for (const s of surfaces) { s.texture = null; s.wake(); }
+      for (const s of surfaces) { s.fields = []; s.wake(); }
     });
     shared = g;
   } catch {
@@ -137,7 +144,7 @@ function wakeHeld(): void {
 
 export class LiquidSurface {
   readonly shape: LiquidShape = {
-    bodies: [], merge: 0, outline: 0, fill: [0, 0, 0, 0], arc: null, strokes: [], frame: null, frameMerge: 0, wave: null, swell: null, dent: null, bevel: 6, pattern: 60, sdf: null,
+    bodies: [], merge: 0, outline: 0, fill: [0, 0, 0, 0], arc: null, strokes: [], frame: null, frameMerge: 0, wave: null, swell: null, dent: null, bevel: 6, pattern: 60, sdf: null, sdfTo: null, pour: 0,
   };
   material: LiquidMaterial = LIQUID_MATERIALS.silver;
   width = 0;
@@ -145,8 +152,8 @@ export class LiquidSurface {
   visible = true;
   /** Lowers this surface's resolution below the shared cap, for very large ones. */
   maxDpr = Number.POSITIVE_INFINITY;
-  texture: WebGLTexture | null = null;
-  private textureData: Float32Array | null = null;
+  /** @internal Shapes already on the graphics card: the one shown and the one coming. */
+  fields: Array<{ data: Float32Array; texture: WebGLTexture | null }> = [];
   private readonly ctx: CanvasRenderingContext2D | null;
   /** Ambient flow eases between 0 and 1, so metal comes to rest instead of freezing. */
   private readonly flow = new Spring(1, 14, 7.5);
@@ -192,8 +199,8 @@ export class LiquidSurface {
   destroy(): void {
     surfaces.delete(this);
     this.io?.disconnect();
-    if (this.texture) shared?.gl.deleteTexture(this.texture);
-    this.texture = null;
+    for (const f of this.fields) shared?.gl.deleteTexture(f.texture);
+    this.fields = [];
     wakeHeld();
     if (surfaces.size === 0 && raf !== 0) { cancelAnimationFrame(raf); raf = 0; }
   }
@@ -214,6 +221,23 @@ export class LiquidSurface {
     return this.awake;
   }
   get wantsFlow(): boolean { return this.visible && this.awake && this.flow.target > 0 && this.material.speed > 0; }
+
+  /** Puts a shape on a texture unit, sending it to the graphics card only if it is not there yet. */
+  private bind(gl: WebGL2RenderingContext, unit: number, field: LiquidField, keep?: Float32Array): void {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    let slot = this.fields.find((f) => f.data === field.data);
+    if (!slot) {
+      // Room for two: a new shape takes the place of the one that is no longer drawn.
+      slot = this.fields.length < 2 ? this.fields[this.fields.push({ data: field.data, texture: null }) - 1] : this.fields.find((f) => f.data !== keep) ?? this.fields[0];
+      slot.data = field.data;
+      slot.texture ??= gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, slot.texture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, field.width, field.height, 0, gl.RED, gl.FLOAT, field.data);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]])
+        gl.texParameteri(gl.TEXTURE_2D, k, v);
+    } else gl.bindTexture(gl.TEXTURE_2D, slot.texture);
+    gl.activeTexture(gl.TEXTURE0);
+  }
 
   private draw(): void {
     const g = shared;
@@ -277,15 +301,13 @@ export class LiquidSurface {
     setLook(gl, u, m);
     gl.uniform1i(u('u_hasSdf'), s.sdf ? 1 : 0);
     gl.uniform1i(u('u_sdf'), 0);
+    gl.uniform1i(u('u_hasSdfTo'), s.sdf && s.sdfTo ? 1 : 0);
+    gl.uniform1i(u('u_sdfTo'), 1);
+    // The front runs from just above the shape to just below it, so nothing of it shows at either end.
+    gl.uniform3f(u('u_pour'), -POUR_BAND + Math.max(0, Math.min(1, s.pour)) * (1 + 2 * POUR_BAND), POUR_BAND, s.bevel * 0.7);
     if (s.sdf) {
-      if (!this.texture || this.textureData !== s.sdf.data) {
-        this.texture ??= gl.createTexture();
-        gl.bindTexture(gl.TEXTURE_2D, this.texture);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, s.sdf.width, s.sdf.height, 0, gl.RED, gl.FLOAT, s.sdf.data);
-        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]])
-          gl.texParameteri(gl.TEXTURE_2D, k, v);
-        this.textureData = s.sdf.data;
-      } else gl.bindTexture(gl.TEXTURE_2D, this.texture);
+      if (s.sdfTo) this.bind(gl, 1, s.sdfTo, s.sdf.data);
+      this.bind(gl, 0, s.sdf, s.sdfTo?.data);
     }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 

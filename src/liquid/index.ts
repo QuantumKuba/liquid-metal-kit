@@ -7,7 +7,7 @@ export { LiquidSearch, type LiquidSearchProps } from './LiquidSearch';
 export { useLiquidSurface, LiquidTheme, type LiquidMaterialProp } from './useLiquidSurface';
 export {
   LiquidSurface, isLiquidSupported, setLiquidConfig, prefersReducedMotion,
-  type LiquidBody, type LiquidConfig, type LiquidShape, type LiquidStep,
+  type LiquidBody, type LiquidConfig, type LiquidField, type LiquidShape, type LiquidStep,
 } from './surface';
 export { LIQUID_MATERIALS, LIQUID_ACCENTS, type LiquidAccentName, liquidMetal, brushed, type LiquidMetalOptions, type LiquidMaterial, type LiquidMaterialName } from './materials';
 export { Spring } from './spring';
@@ -37,3 +37,4 @@ export type { EffectShape, EffectFit } from './effects/core';
 export { LiquidDrip, LiquidSplash, LiquidTrail, type LiquidDripProps, type LiquidSplashProps, type LiquidTrailProps } from './droplets';
 export { LiquidMagnet, LiquidFerrofluid, type LiquidMagnetProps, type LiquidFerrofluidProps } from './magnet';
 export { LiquidLoader, LiquidVessel, LiquidDigits, type LiquidLoaderProps, type LiquidVesselProps, type LiquidDigitsProps } from './loaders';
+export { LiquidOrb, useLiquidLevel, type LiquidOrbProps } from './orb';

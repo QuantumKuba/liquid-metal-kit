@@ -29,7 +29,7 @@
   <a href="https://quantumkuba.github.io/liquid-metal-kit/docs/button/"><img src="docs/parts.webp" width="800" alt="Six parts at work: a bead runs round a button while it saves, tabs and a switch move, a progress ring grows a drop, digits roll, a bar throws a droplet ahead, a slider stretches."></a>
 </p>
 
-- **35 animated components**: buttons, menus, dialogs, toasts, form fields, progress, loaders, navigation, droplets and magnets.
+- **36 animated components**: buttons, menus, dialogs, toasts, form fields, progress, loaders, navigation, droplets and magnets.
 - **Three logo effects and six view transitions**, which any part can wear.
 - **Real shapes with springs behind them**, drawn with WebGL2. No runtime dependencies besides React 18 or later.
 - **Works for everyone**: with a keyboard, a finger and a screen reader, and it respects reduced motion.
@@ -87,8 +87,9 @@ A bead of metal runs round the button until `save()` settles. The toast then rip
 | `LiquidSwitch` | On/off. |
 | `LiquidDrops` | Loose metal for empty and waiting states. The pointer is a magnet that pulls the drops or pushes them off. |
 | `LiquidDrip`, `LiquidSplash`, `LiquidTrail` | Droplets for any element: they drip off its edge, splash out of a press, or trail the pointer. |
+| `LiquidOrb` | A voice for an assistant: it rests, listens, thinks and speaks, and moves with the sound. |
 | `LiquidMagnet`, `LiquidFerrofluid` | Anything leans towards the pointer, and a drop of metal raises spikes at it. |
-| `LiquidLoader`, `LiquidVessel`, `LiquidDigits` | Waiting with no number, a vessel that fills with the percentage inside, and numerals whose metal runs through seven channels into the next value. |
+| `LiquidLoader`, `LiquidVessel`, `LiquidDigits` | Waiting with no number, a vessel that fills with the number riding on its surface, and smooth numerals of metal that are poured into the next value. |
 | `LiquidMark` | Any SVG path cast in metal. |
 | `LiquidButton` | Sinks under a press, stretches when dragged. Return a promise from `onClick` and a bead runs round it until it settles. |
 | `LiquidActionButton` | One async action. Its arrow is a separate drop that melts in, and the label changes letter by letter. `flood` turns the page afterwards. |

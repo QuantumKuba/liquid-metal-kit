@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { floodPage, LIQUID_ACCENTS, LiquidTheme, LiquidToaster, liquidMetal, type LiquidMaterial, type LiquidMaterialName } from 'liquid-metal-kit';
+import { floodPage, GEM_SMOKE_PRESETS, gemSmoke, HEATMAP_PRESETS, heatmap, LIQUID_ACCENTS, LiquidTheme, LiquidToaster, liquidMetal, MOLTEN_PRESETS, molten, type LiquidMaterial, type LiquidMaterialName } from 'liquid-metal-kit';
 import { load } from 'virtual:docs';
 import { Docs } from './Docs';
 import { Header } from './Header';
 import { Home } from './Home';
 import { Search } from './Search';
-import { type Accent, BASE, docHref, FIRST, match, type Page, type Route, type Site, SiteContext } from './site';
+import { type Accent, BASE, docHref, FIRST, type Look, match, type Page, type Route, type Site, SiteContext } from './site';
 
 const known = new Map<string, Page>();
 export async function open(path: string): Promise<Route> {
@@ -19,15 +19,20 @@ export async function open(path: string): Promise<Route> {
 export const titleOf = (r: Route): string => (r.name === 'docs' ? `${r.page.title} · Liquid metal kit` : r.name === 'home' ? 'Liquid metal kit: React components made of liquid metal' : 'Page not found · Liquid metal kit');
 
 const STORE = 'liquid-metal-kit';
-interface Kept { metal: LiquidMaterialName; accent: Accent; amount: number }
+interface Kept { metal: LiquidMaterialName; accent: Accent; amount: number; look?: Look | null }
+/** The material of an effect chosen in the look panel. */
+const lookOf = ({ kind, preset, speed }: Look): LiquidMaterial =>
+  kind === 'heatmap' ? heatmap({ preset: preset as keyof typeof HEATMAP_PRESETS, speed }) : kind === 'smoke' ? gemSmoke({ preset: preset as keyof typeof GEM_SMOKE_PRESETS, speed }) : molten({ preset: preset as keyof typeof MOLTEN_PRESETS, speed });
 
 export function App({ start }: { start: Route }) {
   const [route, setRoute] = useState(start);
   const [light, setLight] = useState(false), [searching, setSearching] = useState(false);
   const [metal, setMetal] = useState<LiquidMaterialName>('silver'), [accent, setAccent] = useState<Accent>(LIQUID_ACCENTS.aurora), [amount, setAmount] = useState(35);
-  const [worn, wear] = useState<LiquidMaterial | null>(null);
+  const [studio, setStudio] = useState<LiquidMaterial | null>(null), [look, setLook] = useState<Look | null>(null);
   const mixed = useMemo(() => liquidMetal({ metal, accent: accent ?? undefined, accentAmount: amount / 100 }), [metal, accent, amount]);
-  const material = worn ?? mixed;
+  const chosen = useMemo(() => (look ? lookOf(look) : null), [look]);
+  const worn = studio ?? chosen, material = worn ?? mixed;
+  const wear = (m: LiquidMaterial | null) => { setStudio(m); if (m === null && look) { setLook(null); keep({ look: null }); } };
   const now = useRef({ route, material });
   now.current = { route, material };
 
@@ -35,14 +40,14 @@ export function App({ start }: { start: Route }) {
   useEffect(() => {
     try {
       const k = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Kept | null;
-      if (k) { setMetal(k.metal); setAccent(k.accent); setAmount(k.amount); }
+      if (k) { setMetal(k.metal); setAccent(k.accent); setAmount(k.amount); setLook(k.look ?? null); }
     } catch { /* storage may be off */ }
     const root = document.documentElement, read = () => setLight(root.hasAttribute('data-light')), mo = new MutationObserver(read);
     read();
     mo.observe(root, { attributes: true, attributeFilter: ['data-light'] });
     return () => mo.disconnect();
   }, []);
-  const keep = (k: Partial<Kept>) => { try { localStorage.setItem(STORE, JSON.stringify({ metal, accent, amount, ...k })); } catch { /* storage may be off */ } };
+  const keep = (k: Partial<Kept>) => { try { localStorage.setItem(STORE, JSON.stringify({ metal, accent, amount, look, ...k })); } catch { /* storage may be off */ } };
 
   const land = useCallback((to: Route, hash: string, top: boolean) => {
     flushSync(() => setRoute(to));
@@ -102,8 +107,8 @@ export function App({ start }: { start: Route }) {
       try { localStorage.setItem(`${STORE}-light`, on ? '1' : ''); } catch { /* storage may be off */ }
       void floodPage({ from, material, change: () => { document.documentElement.toggleAttribute('data-light', on); flushSync(() => setLight(on)); } });
     },
-    metal, setMetal: (m) => { wear(null); setMetal(m); keep({ metal: m }); }, accent, setAccent: (a) => { wear(null); setAccent(a); keep({ accent: a }); }, amount, setAmount: (n) => { wear(null); setAmount(n); keep({ amount: n }); },
-    worn, wear, search: () => setSearching(true),
+    metal, setMetal: (m) => { wear(null); setMetal(m); keep({ metal: m, look: null }); }, accent, setAccent: (a) => { wear(null); setAccent(a); keep({ accent: a, look: null }); }, amount, setAmount: (n) => { wear(null); setAmount(n); keep({ amount: n, look: null }); },
+    worn, wear, look, setLook: (l) => { setStudio(null); setLook(l); keep({ look: l }); }, search: () => setSearching(true),
   };
   return (
     <SiteContext.Provider value={site}>

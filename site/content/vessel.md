@@ -1,14 +1,14 @@
 ---
 title: Vessel
 component: LiquidVessel
-description: Progress as a level. Metal rises in a vessel and slops as it comes, with the percentage inside.
-also: progress, percent, percentage, loader, fill, tank, liquid
+description: Progress as a level. Metal rises in a vessel and slops as it comes, and the number rides on its surface.
+also: progress, percent, percentage, loader, fill, tank, liquid, goal
 ---
 ::preview vessel
 
 :::use
 - Progress that is the main thing on the screen: an upload, an install, a goal.
-- A level that stays, such as storage used.
+- A level that stays, such as storage used or water drunk.
 :::not
 - A small sign of progress beside other things. Use [Progress](progress) or a [Bar](bar).
 - A wait with no total. Use a [Loader](loader).
@@ -19,17 +19,32 @@ also: progress, percent, percentage, loader, fill, tank, liquid
 
 ## Motion
 
-Each step up lets a drop fall into the vessel. It lands, the level jumps, and the push runs out as slop across the surface. The number rolls to its new value and is cut at the surface: light above the metal, dark where the metal has risen over it. At 100% the surface goes calm.
+Each step up lets a drop fall into the vessel. It lands, the level jumps, and the push runs out as slop across the surface. At 100% the surface goes calm.
 
-## Shapes
+The number sits on a float of frosted glass that rides on the surface and tips with the slop. The glass blurs and darkens what is under it, so the number reads the same over bright metal, dark metal or any effect, at any level.
 
-`radius` squares it off, and `style` can make it a tube. `showValue={false}` leaves the number out.
+## Fill it with anything
+
+`material` takes a metal, a mix of your own, or one of the effects in any preset.
+
+::preview vessel-effects
+
+## Any shape
+
+`radius` squares it off, and `style` makes it a tube or cuts it to any outline with `clip-path`. `showValue={false}` leaves the float out.
 
 ::preview vessel-shapes
+
+## Your own words
+
+Children take the place of the percentage on the float. `float={false}` keeps it in the middle, and `track` colours the empty part.
+
+::preview vessel-content
 
 ::props LiquidVessel
 
 ## Accessibility
 
 - It is a `progressbar` named by `label`, with the value from 0 to 100.
-- With reduced motion the level jumps to its value and holds still.
+- The percentage on the float is hidden from screen readers, which have the value already. Words of your own on it are read.
+- With reduced motion the level jumps to its value and the float holds still.

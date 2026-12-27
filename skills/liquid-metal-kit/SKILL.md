@@ -68,6 +68,7 @@ export function Save({ save }: { save: () => Promise<void> }) {
 | Progress with a known or unknown total | `LiquidProgress`, `LiquidBar` |
 | Progress as the main thing on the screen | `LiquidVessel`, or `LiquidDigits` for the number alone |
 | Waiting with no number | `LiquidLoader` |
+| A voice assistant that listens, thinks and speaks | `LiquidOrb` |
 | Empty or waiting state | `LiquidDrops` |
 | Drops on an element: dripping, or thrown out by a press | `LiquidDrip`, `LiquidSplash` |
 | Something that follows or answers the pointer | `LiquidTrail`, `LiquidMagnet`, `LiquidFerrofluid` |
@@ -371,9 +372,10 @@ Waiting with no number. `variant` `'orbit'` [default, a comet round a figure of 
 
 ```tsx
 <LiquidVessel label="Upload" value={done / total} />
+<LiquidVessel label="Water today" value={done / total} material="gold">{done} of {total}</LiquidVessel>
 ```
 
-Progress as a level of metal that rises and slops, with the percentage inside. `value` 0..1, `size` [112], `radius` [round], `showValue` [true], `track`.
+Progress as a level of metal that rises and slops. The percentage rides on the surface on a float of frosted glass, readable over any metal or effect; children take its place. `value` 0..1, `size` [112], `radius` [round], `showValue` [true], `float` [true; false keeps it in the middle], `track`. Any outline through `style={{ clipPath }}`. It takes any `material`, the effects included.
 
 ### LiquidDigits
 
@@ -381,7 +383,15 @@ Progress as a level of metal that rises and slops, with the percentage inside. `
 <LiquidDigits value={done / total} format={{ style: 'percent' }} places={4} size={64} />
 ```
 
-A number as moulds of seven channels: when it changes, metal runs out of the channels it leaves and into the ones it needs. `format` is `Intl.NumberFormatOptions`, `locales`, `size` [72] is the height in px, `places` keeps that many places so the width holds still (4 for a percentage), `mould` [true] shows the empty channels, `flowing`. Numerals, `.`, `,`, `-` and `%` are metal; other characters are plain text beside them.
+A number in one piece of metal, with smooth round numerals. When it changes, the new number is poured down through the old one. `format` is `Intl.NumberFormatOptions`, `locales`, `size` [72] is the height in px, `places` keeps that many places so the width holds still (4 for a percentage), `font` takes the numerals from a font of yours (such as `900 ui-rounded`) in place of the kit's own, `flowing`. It takes any `material`, the effects included.
+
+### LiquidOrb
+
+```tsx
+<LiquidOrb state={busy ? 'thinking' : 'listening'} size={160} />
+```
+
+A voice for an assistant. `state` `'idle' | 'listening' | 'thinking' | 'speaking'`, `level` 0..1 is how loud the sound is now (a number, or the ref `useLiquidLevel(stream)` returns for a `MediaStream`; left out, it keeps a rhythm of its own), `size` [160], `label` [Assistant]. It takes any `material`, the effects included.
 
 ### LiquidDrops
 

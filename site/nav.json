@@ -5,7 +5,7 @@
   {"title": "Fields", "component": true, "pages": ["input", "search", "select", "checkbox", "switch", "slider", "date-reel"]},
   {"title": "Moving around", "component": true, "pages": ["tabs", "tab-bar", "accordion", "carousel"]},
   {"title": "Surfaces", "component": true, "pages": ["card", "ring", "popover", "dialog", "toast"]},
-  {"title": "Status", "component": true, "pages": ["progress", "bar", "loader", "vessel", "digits", "badge", "counter", "mark"]},
+  {"title": "Status", "component": true, "pages": ["progress", "bar", "loader", "vessel", "digits", "orb", "badge", "counter", "mark"]},
   {"title": "Droplets", "component": true, "pages": ["drops", "drip", "splash", "trail"]},
   {"title": "Magnets", "component": true, "pages": ["magnet", "ferrofluid"]},
   {"title": "Motion", "component": true, "pages": ["wave", "page-turn"]},

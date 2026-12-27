@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LiquidDigits } from 'liquid-metal-kit';
 
-// A clock: two numbers with drops between them. Only the channels that differ move each second.
+// A clock: three numbers side by side. Each second a front runs down through the seconds.
 export default function Clock() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {

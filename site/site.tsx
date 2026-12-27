@@ -26,6 +26,8 @@ export function match(path: string): { name: 'home' | 'missing' } | { name: 'doc
 }
 
 export type Accent = readonly [string, string] | null;
+/** An effect the site wears in place of metal: which one, which of its presets, and how fast it moves (1 is its own speed). */
+export interface Look { kind: 'heatmap' | 'molten' | 'smoke'; preset: string; speed: number }
 export interface Site {
   route: Route;
   /** Goes to an address of this site. Between home and docs the Sweep plays. */
@@ -39,8 +41,9 @@ export interface Site {
   metal: LiquidMaterialName; setMetal: (m: LiquidMaterialName) => void;
   accent: Accent; setAccent: (a: Accent) => void;
   amount: number; setAmount: (n: number) => void;
-  /** An effect worn in place of the metal. */
+  /** An effect worn in place of the metal: one mixed in the studio, or the preset chosen in the look panel. */
   worn: LiquidMaterial | null; wear: (m: LiquidMaterial | null) => void;
+  look: Look | null; setLook: (l: Look | null) => void;
   search: () => void;
 }
 export const SiteContext = createContext<Site | null>(null);

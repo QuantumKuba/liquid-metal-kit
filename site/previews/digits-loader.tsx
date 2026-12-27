@@ -10,7 +10,7 @@ export default function Loading() {
   }, []);
   return (
     <div className="col" style={{ width: 'min(300px, 100%)', gap: 16 }}>
-      <LiquidDigits value={done} format={{ style: 'percent' }} places={4} size={44} />
+      <LiquidDigits value={done} format={{ style: 'percent' }} places={4} size={48} />
       <LiquidBar label="Loading" value={done} />
     </div>
   );
