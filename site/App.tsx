@@ -24,11 +24,14 @@ interface Kept { metal: LiquidMaterialName; accent: Accent; amount: number; look
 const lookOf = ({ kind, preset, speed }: Look): LiquidMaterial =>
   kind === 'heatmap' ? heatmap({ preset: preset as keyof typeof HEATMAP_PRESETS, speed }) : kind === 'smoke' ? gemSmoke({ preset: preset as keyof typeof GEM_SMOKE_PRESETS, speed }) : molten({ preset: preset as keyof typeof MOLTEN_PRESETS, speed });
 
+/** What a first visit wears. A visitor who picked something else keeps that. */
+const START: Look = { kind: 'molten', preset: 'oil', speed: 1 };
+
 export function App({ start }: { start: Route }) {
   const [route, setRoute] = useState(start);
   const [light, setLight] = useState(false), [searching, setSearching] = useState(false);
   const [metal, setMetal] = useState<LiquidMaterialName>('silver'), [accent, setAccent] = useState<Accent>(LIQUID_ACCENTS.aurora), [amount, setAmount] = useState(35);
-  const [studio, setStudio] = useState<LiquidMaterial | null>(null), [look, setLook] = useState<Look | null>(null);
+  const [studio, setStudio] = useState<LiquidMaterial | null>(null), [look, setLook] = useState<Look | null>(START);
   const mixed = useMemo(() => liquidMetal({ metal, accent: accent ?? undefined, accentAmount: amount / 100 }), [metal, accent, amount]);
   const chosen = useMemo(() => (look ? lookOf(look) : null), [look]);
   const worn = studio ?? chosen, material = worn ?? mixed;
@@ -40,7 +43,7 @@ export function App({ start }: { start: Route }) {
   useEffect(() => {
     try {
       const k = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Kept | null;
-      if (k) { setMetal(k.metal); setAccent(k.accent); setAmount(k.amount); setLook(k.look ?? null); }
+      if (k) { setMetal(k.metal); setAccent(k.accent); setAmount(k.amount); setLook(k.look === undefined ? START : k.look); }
     } catch { /* storage may be off */ }
     const root = document.documentElement, read = () => setLight(root.hasAttribute('data-light')), mo = new MutationObserver(read);
     read();
