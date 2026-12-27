@@ -1,6 +1,6 @@
 # Liquid metal kit
 
-> Liquid metal components for React: buttons, menus, toasts, progress, view transitions and logo effects that flow, merge and bend the page. WebGL2, no runtime dependencies.
+> React component library made of liquid metal: 36 animated UI components, six page transitions and three logo effects. WebGL2 shaders, TypeScript, no runtime dependencies.
 
 - [Agent skill](https://quantumkuba.github.io/liquid-metal-kit/SKILL.md): one file with the rules, which part to use when, and every prop with an example
 - [Source](https://github.com/QuantumKuba/liquid-metal-kit)
@@ -38,7 +38,7 @@
 
 ## Moving around
 
-- [Tabs](https://quantumkuba.github.io/liquid-metal-kit/docs/tabs.md): Pick one of a few. The metal frame stretches, necks and pulls itself across.
+- [Tabs](https://quantumkuba.github.io/liquid-metal-kit/docs/tabs.md): Pick one of a few. The metal frame pulls itself across, and you can hold it and drag it there yourself.
 - [Tab bar](https://quantumkuba.github.io/liquid-metal-kit/docs/tab-bar.md): The main sections of an app in a floating bar, with a slug of metal under the current one.
 - [Accordion](https://quantumkuba.github.io/liquid-metal-kit/docs/accordion.md): Rows in one body of metal. The one you open pulls away from its neighbours.
 - [Carousel](https://quantumkuba.github.io/liquid-metal-kit/docs/carousel.md): Slides you drag, flick or step through, with a marker that stretches from dot to dot.
@@ -55,10 +55,25 @@
 
 - [Progress ring](https://quantumkuba.github.io/liquid-metal-kit/docs/progress.md): Circular progress. A bead leads the arc, then the ring closes and settles.
 - [Progress bar](https://quantumkuba.github.io/liquid-metal-kit/docs/bar.md): Linear progress. A jump throws a droplet ahead, and the bar catches up with it.
+- [Loader](https://quantumkuba.github.io/liquid-metal-kit/docs/loader.md): Waiting with no number to show. Metal that keeps running, joining and parting.
+- [Vessel](https://quantumkuba.github.io/liquid-metal-kit/docs/vessel.md): Progress as a level. Metal rises in a vessel and slops as it comes. The number can ride on its surface.
+- [Digits](https://quantumkuba.github.io/liquid-metal-kit/docs/digits.md): A number in one piece of metal, with smooth round numerals. When it changes, the new number is poured down through the old one.
+- [Voice orb](https://quantumkuba.github.io/liquid-metal-kit/docs/orb.md): A voice for an assistant. A drop of metal that rests, listens, thinks and speaks, and moves with the sound.
 - [Badge](https://quantumkuba.github.io/liquid-metal-kit/docs/badge.md): A small label in metal. Longer news can run through it.
 - [Counter](https://quantumkuba.github.io/liquid-metal-kit/docs/counter.md): A number whose digits roll to their new value.
-- [Drops](https://quantumkuba.github.io/liquid-metal-kit/docs/drops.md): Loose metal that wanders, joins and splits, for empty and waiting moments.
 - [Mark](https://quantumkuba.github.io/liquid-metal-kit/docs/mark.md): Your logo or icon cast in metal, from its SVG path.
+
+## Droplets
+
+- [Drops](https://quantumkuba.github.io/liquid-metal-kit/docs/drops.md): Loose metal that wanders, joins and splits, for empty and waiting moments.
+- [Drip](https://quantumkuba.github.io/liquid-metal-kit/docs/drip.md): Wet metal around anything. Drops swell along its lower edge, let go and fall.
+- [Splash](https://quantumkuba.github.io/liquid-metal-kit/docs/splash.md): A press throws drops of metal out from under the finger. Wrap anything that is pressed.
+- [Trail](https://quantumkuba.github.io/liquid-metal-kit/docs/trail.md): A drop of metal that follows the pointer across its box and draws a tail of beads after it.
+
+## Magnets
+
+- [Magnet](https://quantumkuba.github.io/liquid-metal-kit/docs/magnet.md): What it holds leans towards the pointer as the pointer comes near, and swings back when it leaves.
+- [Ferrofluid](https://quantumkuba.github.io/liquid-metal-kit/docs/ferrofluid.md): A drop of metal that answers a magnet. It leans towards it and raises a crown of spikes at it.
 
 ## Motion
 

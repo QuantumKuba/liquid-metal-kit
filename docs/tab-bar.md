@@ -46,7 +46,9 @@ import { LiquidTabBar } from 'liquid-metal-kit';
 
 ## Motion
 
-The slug pulls itself across to the new section, thinning in the middle on the way.
+The slug pulls itself across to the new section, thinning to a neck in the middle on the way.
+
+Press the slug and hold: it lifts. Drag it along the bar and let go, and it settles on the nearest section. Holding another section for a moment brings the slug over to it first. A quick click still works as ever.
 
 ## With a router
 
