@@ -51,9 +51,10 @@ The Apache License 2.0 is in LICENSE. Paper Shaders' own NOTICE reads:
   https://shaders.paper.design
 
 This product also includes software from liquid-glass
-(https://github.com/bilalgursen/liquid-glass), version 4.0.1 (581f1af):
+(https://github.com/bilalgursen/liquid-glass), version 4.0.5 (2107a38):
 
-  * src/liquid/dom-snapshot.ts is copied verbatim.
+  * src/liquid/dom-snapshot.ts is copied from it, with two of its open pull
+    requests applied: 185 by muhammedaksam and 149 by Yusang-park.
   * The set of components and the timing of the page lean and ripple in
     src/liquid/page.ts follow it. That work credits glimm by Noman Ijaz
     (https://glimm.dev, MIT) and Distortion Waves by Jakub Antalik
