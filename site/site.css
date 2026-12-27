@@ -27,9 +27,8 @@ mark{background:none;color:inherit;text-decoration:underline;text-decoration-thi
 .btn{min-height:36px;padding:0 14px;border-radius:8px;background:var(--raised);color:var(--ink);font-weight:500;font-size:14px;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
 .btn:hover{background:var(--line)}
 .btn:disabled{opacity:.4;cursor:default}
-[role=radiogroup] button{min-height:36px;padding:0 13px;font-size:14px;font-weight:500;color:var(--soft)}
-[role=radiogroup] button[aria-checked=true]{color:var(--ink)}
-[role=radiogroup]{flex-wrap:wrap}
+.lm-tabs{flex-wrap:wrap}
+.lm-tabs>button{padding:0 13px;font-weight:500}
 
 /* Layout helpers the examples use */
 .row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center}
@@ -153,7 +152,7 @@ thead th{border-top:0}
 .lab>.lm{width:min(260px,100%)}
 .lab>.code{width:100%}
 .lab.small{gap:16px}
-.lab.small [role=radiogroup] button{padding:0 8px;font-size:13px}
+.lab.small .lm-tabs>button{padding:0 8px;font-size:13px}
 .lab.small p{font-size:13px}
 .lab.small .sw,.lab.small input[type=color]{width:26px;height:26px}
 .lab.small .swatches{gap:7px}

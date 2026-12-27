@@ -5,10 +5,10 @@ import {
 import { clamp01, LiquidRing, type LiquidRingProps } from './components';
 import { floodPage, type FloodPageOptions } from './page';
 import { brushed, resolveMaterial } from './materials';
-import { disc, Icon, ICONS, LiquidTravel, Metal, mix, onEdge, panelFill, rim, solid, stepAll, stillPanel, stillRim, stillSolid, useFixedMaterial, useKitStyles, useOnce } from './parts';
+import { disc, Icon, ICONS, LiquidTravel, Metal, mix, onEdge, panelFill, rim, solid, stepAll, stillPanel, stillRim, stillSolid, underMetal, useFixedMaterial, useHoldDrag, useKitStyles, useOnce } from './parts';
 import { Spring } from './spring';
 import { prefersReducedMotion, type LiquidBody, type LiquidSurface } from './surface';
-import { LiquidTheme, type LiquidMaterialProp } from './useLiquidSurface';
+import { LiquidTheme, useIsoLayoutEffect, type LiquidMaterialProp } from './useLiquidSurface';
 
 /** A page turn a control plays when it is done. `from` is the control itself, or the side the `wave` usually starts from. */
 export type LiquidTurn = Pick<FloodPageOptions, 'change' | 'from' | 'wave'>;
@@ -583,6 +583,58 @@ export function LiquidInput({ value, onChange, label, hideLabel, error, start, e
   );
 }
 
+// ─── Tabs ────────────────────────────────────────────────────────────────
+
+export interface LiquidTabsProps<T extends string> extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
+  options: ReadonlyArray<{ value: T; label: ReactNode; icon?: ReactNode }>;
+  value: T;
+  onChange: (value: T) => void;
+  label: string;
+  /** Side by side, or stacked. */
+  orientation?: 'horizontal' | 'vertical';
+  /** Height of an option. Left out, your own CSS decides. */
+  size?: LiquidSize;
+  /** Submits the value under this name. */
+  name?: string;
+  material?: LiquidMaterialProp;
+  thickness?: number;
+  radius?: number;
+  /** Fill behind the selected label, RGBA 0..1. */
+  fill?: readonly [number, number, number, number];
+}
+
+/** One-of-many choice. The metal frame pulls itself across. Hold it and it lifts, then drag it to another choice. */
+export function LiquidTabs<T extends string>({ options, value, onChange, label, orientation = 'horizontal', size, name, material, thickness = 1.5, radius = 6, fill, className = '', style, onKeyDown, ...rest }: LiquidTabsProps<T>) {
+  useKitStyles();
+  const items = useRef<Array<HTMLButtonElement | null>>([]), api = useRef<LiquidSurface | null>(null);
+  const [at, setAt] = useState<HTMLElement | null>(null);
+  const index = Math.max(0, options.findIndex((o) => o.value === value)), vertical = orientation === 'vertical';
+  const drag = useHoldDrag('[role=radio]', vertical, () => api.current?.wake());
+  useIsoLayoutEffect(() => { setAt(items.current[index] ?? null); }, [index, options.length]);
+  return (
+    <div {...rest} {...drag.on} role="radiogroup" aria-label={label} aria-orientation={orientation} className={`lm lm-tabs ${className}`}
+      style={{ ...(size ? { ['--lm-item' as string]: `${HEIGHT[size] - 4}px`, fontSize: FONT[size] } : null), ...style }}
+      onKeyDown={(e) => {
+        onKeyDown?.(e);
+        const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+        if (d === 0) return;
+        e.preventDefault();
+        const n = (index + d + options.length) % options.length;
+        onChange(options[n].value);
+        items.current[n]?.focus();
+      }}>
+      <LiquidTravel at={at} api={api} hold={drag.hold} material={material} radius={radius} thickness={thickness} fill={fill} onMove={(x, y, lift) => underMetal(items.current, vertical, x, y, lift)} />
+      {options.map((o, i) => (
+        <button key={o.value} ref={(el) => { items.current[i] = el; }} type="button" role="radio" aria-checked={i === index}
+          tabIndex={i === index ? 0 : -1} onClick={() => onChange(o.value)} style={{ ['--lm-r' as string]: `${radius}px`, fontSize: size ? 'inherit' : undefined }}>
+          <span className="lm-label">{o.icon}{o.label}</span>
+        </button>
+      ))}
+      {name !== undefined && <input type="hidden" name={name} value={value} />}
+    </div>
+  );
+}
+
 // ─── Tab bar ─────────────────────────────────────────────────────────────
 
 export interface LiquidTabBarProps<T extends string> extends Omit<HTMLAttributes<HTMLElement>, 'onChange'> {
@@ -593,20 +645,21 @@ export interface LiquidTabBarProps<T extends string> extends Omit<HTMLAttributes
   material?: LiquidMaterialProp;
 }
 
-/** The main sections of an app in a floating bar. A slug of metal carries the current one. */
+/** The main sections of an app in a floating bar. A slug of metal carries the current one. Hold it and drag to move between them. */
 export function LiquidTabBar<T extends string>({ items, value, onChange, label, material, className = '', style, ...rest }: LiquidTabBarProps<T>) {
   useKitStyles();
-  const [at, setAt] = useState<HTMLElement | null>(null), bleed = 6, r = 20, metal = useMetal(material, true);
+  const [at, setAt] = useState<HTMLElement | null>(null), bleed = 6, r = 20, metal = useMetal(material, true), api = useRef<LiquidSurface | null>(null), tabs = useRef<Array<HTMLElement | null>>([]);
+  const drag = useHoldDrag('button,a', false, () => api.current?.wake());
   return (
-    <nav {...rest} aria-label={label} className={`lm ${className}`} style={{ display: 'flex', padding: 6, borderRadius: r, ...style }}>
+    <nav {...rest} {...drag.on} aria-label={label} className={`lm lm-bar ${className}`} style={{ display: 'flex', padding: 6, borderRadius: r, userSelect: 'none', WebkitUserSelect: 'none', touchAction: 'pan-y', ...style }}>
       <Metal material={material} bleed={bleed} still={stillPanel(r)}
         step={(_, s) => { rim(s, [{ x: s.width / 2, y: s.height / 2, w: s.width - 2 * bleed, h: s.height - 2 * bleed, radius: r }], 1.5, panelFill(s.canvas.parentElement)); return false; }} />
-      <span style={{ position: 'absolute', inset: 0 }}><LiquidTravel at={at} material={metal} radius={r - 6} solid /></span>
-      {items.map((it) => {
+      <span style={{ position: 'absolute', inset: 0 }}><LiquidTravel at={at} api={api} hold={drag.hold} material={metal} radius={r - 6} solid onMove={(x, y, lift) => underMetal(tabs.current, false, x, y, lift, 0.06)} /></span>
+      {items.map((it, i) => {
         const now = it.value === value;
         const same = {
-          ref: (el: HTMLElement | null) => { if (now && el && el !== at) setAt(el); }, 'aria-current': now ? ('page' as const) : undefined, onClick: () => onChange(it.value),
-          style: { flex: '1 1 0', minWidth: 64, height: 54, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, fontSize: 12, fontWeight: 550, position: 'relative', color: now ? '#0b0d0e' : 'var(--liquid-soft)', transition: 'color .2s', ['--lm-r' as string]: `${r - 6}px` } as CSSProperties,
+          ref: (el: HTMLElement | null) => { tabs.current[i] = el; if (now && el && el !== at) setAt(el); }, 'aria-current': now ? ('page' as const) : undefined, onClick: () => onChange(it.value),
+          style: { flex: '1 1 0', minWidth: 64, height: 54, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, fontSize: 12, fontWeight: 550, position: 'relative', ['--lm-r' as string]: `${r - 6}px` } as CSSProperties,
         };
         return it.href === undefined
           ? <button key={it.value} type="button" {...same}>{it.icon}<span>{it.label}</span></button>

@@ -1,6 +1,6 @@
 export {
-  LiquidRing, LiquidProgress, LiquidBar, LiquidTabs, LiquidSwitch, LiquidDrops, LiquidMark,
-  type LiquidRingProps, type LiquidProgressProps, type LiquidBarProps, type LiquidTabsProps,
+  LiquidRing, LiquidProgress, LiquidBar, LiquidSwitch, LiquidDrops, LiquidMark,
+  type LiquidRingProps, type LiquidProgressProps, type LiquidBarProps,
   type LiquidSwitchProps, type LiquidDropsProps, type LiquidMarkProps,
 } from './components';
 export { LiquidSearch, type LiquidSearchProps } from './LiquidSearch';
@@ -14,16 +14,16 @@ export { Spring } from './spring';
 export { buildSdf } from './sdf';
 export {
   LiquidButton, LiquidActionButton, LiquidButtonGroup, LiquidButtonGroupItem, LiquidButtonGroupSeparator, LiquidBadge, LiquidCard, LiquidCounter,
-  LiquidCheckbox, LiquidSlider, LiquidSlideToConfirm, LiquidInput, LiquidTabBar, LiquidCarousel, LiquidDateReel,
+  LiquidCheckbox, LiquidSlider, LiquidSlideToConfirm, LiquidInput, LiquidTabs, LiquidTabBar, LiquidCarousel, LiquidDateReel,
   type LiquidSize, type LiquidTurn, type LiquidButtonProps, type LiquidActionButtonProps, type LiquidButtonGroupProps, type LiquidBadgeProps, type LiquidCounterProps, type LiquidCheckboxProps,
-  type LiquidSliderProps, type LiquidSlideToConfirmProps, type LiquidInputProps, type LiquidTabBarProps, type LiquidCarouselProps, type LiquidDateReelProps,
+  type LiquidSliderProps, type LiquidSlideToConfirmProps, type LiquidInputProps, type LiquidTabsProps, type LiquidTabBarProps, type LiquidCarouselProps, type LiquidDateReelProps,
 } from './controls';
 export {
   LiquidLayer, LiquidPopover, LiquidMenu, LiquidSelect, LiquidDialog, LiquidAccordion, LiquidToaster, liquidToast, createLiquidToast,
   type LiquidLayerProps, type LiquidPopoverProps, type LiquidMenuProps, type LiquidMenuEntry, type LiquidSelectProps, type LiquidDialogProps, type LiquidAccordionProps,
   type LiquidToasterProps, type LiquidToastOptions, type LiquidToastApi,
 } from './overlays';
-export { LiquidTravel, type LiquidTravelProps } from './parts';
+export { LiquidTravel, useHoldDrag, type LiquidTravelProps, type LiquidHold } from './parts';
 export { floodPage, ripplePage, type FloodPageOptions, type FloodFrom, type RipplePageOptions } from './page';
 export { LiquidWave, type LiquidWaveProps, type LiquidWaveHandle } from './LiquidWave';
 export { LIQUID_WAVES, type LiquidWaveName } from './waves';

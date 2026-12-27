@@ -1,9 +1,9 @@
 /** What the liquid controls share: a canvas that fills its parent, their stylesheet, and small shape helpers. */
-import { useMemo, useRef, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { canvasStyle, clamp01, CSS_METAL, ringMask } from './components';
 import { hexToUnit, type LiquidMaterial } from './materials';
 import { Spring } from './spring';
-import type { LiquidBody, LiquidStep, LiquidSurface } from './surface';
+import { prefersReducedMotion, type LiquidBody, type LiquidStep, type LiquidSurface } from './surface';
 import { useIsoLayoutEffect, useLiquidSurface, type LiquidMaterialProp } from './useLiquidSurface';
 
 const CSS = `
@@ -16,6 +16,13 @@ const CSS = `
 .lm-btn{display:inline-flex;align-items:center;justify-content:center;font-weight:550;user-select:none;touch-action:manipulation;flex:none;vertical-align:middle}
 .lm-btn[data-solid]{color:#0b0d0e}
 .lm-btn[aria-busy=true] .lm-label{opacity:.62}
+.lm-tabs{display:inline-flex;user-select:none;-webkit-user-select:none;touch-action:pan-y}
+.lm-tabs[aria-orientation=vertical]{flex-direction:column;align-items:stretch;touch-action:pan-x}
+:where(.lm-tabs>button){min-height:var(--lm-item,36px);padding:0 14px;font-size:14px;font-weight:550}
+.lm-tabs>button,.lm-bar>*{color:var(--liquid-soft);transition:color .2s}
+.lm-tabs>button[aria-checked=true],.lm-tabs>button[data-under]{color:var(--liquid-ink)}
+.lm-bar>[aria-current],.lm-bar>[data-under]{color:#0b0d0e}
+.lm-tabs[data-held]>button:not([data-under]),.lm-bar[data-held]>:not([data-under]){color:var(--liquid-soft)}
 .lm-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .lm-layer{position:fixed;z-index:2147482000;font-size:15px;outline:none}
 .lm-layer>.lm-body{position:relative;opacity:0;transform:translateY(-4px);transition:opacity .1s,transform .1s}
@@ -192,6 +199,92 @@ export function useMorph(open: boolean, seed: { x: number; y: number }, radius: 
   return step;
 }
 
+/** Where a held piece of metal is: its centre and size, CSS px inside its parent. */
+export interface LiquidHold { x: number; y: number; w: number; h: number }
+
+/**
+ * Press and hold an option, then drag. The metal lifts under the press and follows it, and
+ * letting go clicks the nearest option. A quick click works as ever. Spread `on` over the
+ * positioned parent of the options and give `hold` to its `LiquidTravel`.
+ * The hold of 100 ms, and a press on the chosen option lifting at once, follow the lens of
+ * liquid-glass (MIT, Bilal Abdullah Gürşen).
+ */
+export function useHoldDrag(selector: string, vertical: boolean, wake: () => void) {
+  const hold = useRef<LiquidHold | null>(null);
+  const st = useOnce(() => ({ id: -1, timer: 0, quiet: false, own: false, stop: () => {} }));
+  useEffect(() => () => st.stop(), [st]);
+  const onPointerDown = (e: ReactPointerEvent<HTMLElement>) => {
+    const root = e.currentTarget, off = ':disabled,[aria-disabled=true]';
+    const from = (e.target as Element).closest<HTMLElement>(selector);
+    if (e.button !== 0 || st.id !== -1 || !from || !root.contains(from) || from.matches(off) || prefersReducedMotion()) return;
+    const sx = e.clientX, sy = e.clientY;
+    let moved = false;
+    const mid = (o: HTMLElement) => [o.offsetLeft + o.offsetWidth / 2, o.offsetTop + o.offsetHeight / 2] as const;
+    /** The option nearest a point of the screen, and where the metal sits for it: on the line of options, never past its ends. */
+    const near = (x: number, y: number) => {
+      const r = root.getBoundingClientRect(), px = x - r.left - root.clientLeft, py = y - r.top - root.clientTop;
+      const all = [...root.querySelectorAll<HTMLElement>(selector)].filter((o) => !o.matches(off));
+      let el = from, d = Number.POSITIVE_INFINITY;
+      for (const o of all) {
+        const [cx, cy] = mid(o), dd = vertical ? Math.abs(cy - py) + 4 * Math.abs(cx - px) : Math.abs(cx - px) + 4 * Math.abs(cy - py);
+        if (dd < d) { d = dd; el = o; }
+      }
+      const [bx, by] = mid(el);
+      const line = all.map(mid).filter(([cx, cy]) => Math.abs(vertical ? cx - bx : cy - by) < 2).map(([cx, cy]) => (vertical ? cy : cx));
+      const lim = (v: number) => Math.max(Math.min(...line), Math.min(Math.max(...line), v));
+      return { el, at: { x: vertical ? bx : lim(px), y: vertical ? lim(py) : by, w: el.offsetWidth, h: el.offsetHeight } };
+    };
+    const grab = (x: number, y: number) => { hold.current = near(x, y).at; wake(); };
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== st.id || (!moved && Math.abs(vertical ? ev.clientY - sy : ev.clientX - sx) < 4)) return;
+      moved = true;
+      clearTimeout(st.timer);
+      grab(ev.clientX, ev.clientY);
+    };
+    const up = (ev: PointerEvent) => {
+      if (ev.pointerId !== st.id) return;
+      st.stop();
+      if (!hold.current) return;
+      hold.current = null;
+      wake();
+      if (ev.type !== 'pointerup') return;
+      // The browser's own click may land on another option or on none. It is dropped, and the nearest option is clicked instead.
+      st.quiet = true;
+      setTimeout(() => { st.quiet = false; });
+      st.own = true;
+      near(ev.clientX, ev.clientY).el.click();
+      st.own = false;
+    };
+    st.stop = () => {
+      clearTimeout(st.timer);
+      st.id = -1;
+      for (const k of ['pointermove', 'pointerup', 'pointercancel'] as const) removeEventListener(k, k === 'pointermove' ? move : up);
+      st.stop = () => {};
+    };
+    st.id = e.pointerId;
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', up);
+    addEventListener('pointercancel', up);
+    if (from.matches('[aria-checked=true],[aria-current],[aria-selected=true]')) grab(sx, sy);
+    else st.timer = window.setTimeout(() => grab(sx, sy), 100);
+  };
+  const onClickCapture = (e: { preventDefault: () => void; stopPropagation: () => void }) => { if (st.quiet && !st.own) { e.preventDefault(); e.stopPropagation(); } };
+  return { hold, on: { onPointerDown, onClickCapture, onDragStart: (e: { preventDefault: () => void }) => e.preventDefault() } };
+}
+
+/** Tells options which of them lifted metal is over (`data-under`, and `data-held` on their parent), and grows that one's label. For `onMove` of `LiquidTravel`. */
+export function underMetal(options: ReadonlyArray<HTMLElement | null>, vertical: boolean, x: number, y: number, lift: number, grow = 0.09): void {
+  options[0]?.parentElement?.toggleAttribute('data-held', lift > 0.05);
+  for (const b of options) {
+    const l = b?.lastElementChild;
+    if (!b || !(l instanceof HTMLElement)) continue;
+    const far = vertical ? Math.abs(b.offsetTop + b.offsetHeight / 2 - y) / b.offsetHeight : Math.abs(b.offsetLeft + b.offsetWidth / 2 - x) / b.offsetWidth;
+    const k = lift * clamp01(1.4 - 1.6 * far);
+    l.style.transform = k > 0.004 ? `scale(${(1 + grow * k).toFixed(4)})` : '';
+    b.toggleAttribute('data-under', lift > 0.05 && far < 0.5);
+  }
+}
+
 export interface LiquidTravelProps {
   /** Element to sit behind, inside the same positioned parent. null hides it. */
   at: HTMLElement | null;
@@ -200,37 +293,54 @@ export interface LiquidTravelProps {
   /** Solid metal, or a rim with a faint fill. */
   solid?: boolean;
   thickness?: number;
+  /** Colour inside a rim, RGBA 0..1. */
+  fill?: Fill;
+  /** While this holds a place the metal lifts and follows it instead of `at`. From `useHoldDrag`. */
+  hold?: { readonly current: LiquidHold | null };
+  /** Filled in with the surface, to wake it from an event. */
+  api?: { current: LiquidSurface | null };
+  /** Called on every frame it moves, with its centre and how far it is lifted, 0..1. */
+  onMove?: (x: number, y: number, lift: number) => void;
 }
 
 /** A piece of metal that pulls itself from one element to the next. Put it first inside the parent. */
-export function LiquidTravel({ at, material, radius = 7, solid: filled = false, thickness = 1.5 }: LiquidTravelProps) {
-  const bleed = 6;
+export function LiquidTravel({ at, material, radius = 7, solid: filled = false, thickness = 1.5, fill = [1, 1, 1, 0.07], hold, api, onMove }: LiquidTravelProps) {
+  const bleed = 14;
   const p = useOnce(() => {
     const lead = () => new Spring(0, 260, 24), trail = () => new Spring(0, 95, 16);
-    return { x: lead(), y: lead(), tx: trail(), ty: trail(), w: new Spring(0, 180, 21), h: new Spring(0, 180, 21), on: new Spring(0, 200, 20), shown: false, last: null as HTMLElement | null };
+    return { x: lead(), y: lead(), tx: trail(), ty: trail(), w: new Spring(0, 180, 21), h: new Spring(0, 180, 21), on: new Spring(0, 200, 20), lift: new Spring(0, 300, 19), shown: false, last: null as HTMLElement | null };
   });
   if (at) p.last = at;
   return (
-    <Metal material={material} bleed={bleed} flowing={at !== null}
+    <Metal material={material} bleed={bleed} flowing={at !== null} api={api}
       still={at ? { inset: 'auto', left: at.offsetLeft, top: at.offsetTop, width: at.offsetWidth, height: at.offsetHeight, ...(filled ? stillSolid(radius) : stillRim(radius)) } : { display: 'none' }}
       onResize={() => { p.shown = false; }}
       step={(dt, s) => {
-        const el = p.last;
+        const el = p.last, held = hold?.current ?? null;
         p.on.target = at ? 1 : 0;
         if (!el) { s.shape.bodies = []; return false; }
-        const goal = [el.offsetLeft + el.offsetWidth / 2, el.offsetTop + el.offsetHeight / 2] as const;
-        const all: Array<[Spring, number]> = [[p.x, goal[0]], [p.tx, goal[0]], [p.y, goal[1]], [p.ty, goal[1]], [p.w, el.offsetWidth], [p.h, el.offsetHeight]];
+        const g = held ?? { x: el.offsetLeft + el.offsetWidth / 2, y: el.offsetTop + el.offsetHeight / 2, w: el.offsetWidth, h: el.offsetHeight };
+        // Held, the front keeps up with the finger. The tail still lags, so the metal stretches out behind it.
+        for (const k of [p.x, p.y]) { k.stiffness = held ? 900 : 260; k.damping = held ? 48 : 24; }
+        const all: Array<[Spring, number]> = [[p.x, g.x], [p.tx, g.x], [p.y, g.y], [p.ty, g.y], [p.w, g.w], [p.h, g.h]];
         for (const [k, v] of all) { if (!p.shown) k.snap(v); k.target = v; }
         p.shown = at !== null || p.on.value > 0.02;
-        const moving = stepAll(dt, [p.x, p.tx, p.y, p.ty, p.w, p.h, p.on]);
-        const on = clamp01(p.on.value), w = p.w.value * mix(0.7, 1, on), h = p.h.value * mix(0.4, 1, on);
+        // It lifts while it is held, and a little on its own way across.
+        p.lift.target = held ? 1 : Math.hypot(p.x.value - g.x, p.y.value - g.y) > Math.min(g.w, g.h) * 0.4 ? 0.5 : 0;
+        const moving = stepAll(dt, [p.x, p.tx, p.y, p.ty, p.w, p.h, p.on, p.lift]);
+        const on = clamp01(p.on.value), up = Math.max(0, p.lift.value);
+        const w = p.w.value * mix(0.7, 1, on) * (1 + 0.07 * up), h = p.h.value * mix(0.4, 1, on) * (1 + 0.24 * up);
         const gap = Math.hypot(p.x.value - p.tx.value, p.y.value - p.ty.value), along = Math.abs(p.y.value - p.ty.value) > Math.abs(p.x.value - p.tx.value) ? h : w;
         const t = clamp01(gap / Math.max(1, along)), merge = Math.min(Math.min(w, h), gap), swell = (merge / 2) * (1 - 0.5 * t);
-        const body = (x: number, y: number, k: number): LiquidBody => ({ x: x + bleed, y: y + bleed, w: Math.max(4, w * (1 - k * t) - swell), h: Math.max(4, h * (1 - k * 0.6 * t) - swell), radius: mix(radius, Math.min(w, h) / 2, t) });
+        const round = radius * (1 + 0.35 * up);
+        const body = (x: number, y: number, k: number): LiquidBody => ({ x: x + bleed, y: y + bleed, w: Math.max(4, w * (1 - k * t) - swell), h: Math.max(4, h * (1 - k * 0.6 * t) - swell), radius: mix(round, Math.min(w, h) / 2, t) });
         const bodies = on < 0.03 ? [] : [body(p.x.value, p.y.value, 0.22)];
         if (gap > 0.3 && bodies.length > 0) bodies.push(body(p.tx.value, p.ty.value, 0.5));
-        if (filled) solid(s, bodies, Math.min(9, h * 0.28), merge);
-        else rim(s, bodies, thickness * on, [1, 1, 1, 0.07 * on], merge);
+        // A neck between the two, so a long way stretches the metal and never tears it.
+        s.shape.strokes = gap > 2 && bodies.length > 0 ? [{ x1: p.x.value + bleed, y1: p.y.value + bleed, x2: p.tx.value + bleed, y2: p.ty.value + bleed, radius: Math.max(1.5, Math.min(w, h) * 0.13 * (1 - 0.4 * t)) }] : [];
+        if (filled) solid(s, bodies, Math.min(9, h * 0.28) * (1 + 0.3 * up), merge);
+        else rim(s, bodies, thickness * on * (1 + 0.55 * up), [fill[0], fill[1], fill[2], fill[3] * on * (1 + up)], merge);
+        onMove?.(p.x.value, p.y.value, clamp01(up));
         return moving;
       }} />
   );

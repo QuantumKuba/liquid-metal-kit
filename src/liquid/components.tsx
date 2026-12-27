@@ -1,6 +1,6 @@
 import {
   useCallback, useEffect, useRef,
-  type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode,
+  type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type ReactNode,
 } from 'react';
 import { buildSdf } from './sdf';
 import { Spring } from './spring';
@@ -192,79 +192,6 @@ export function LiquidBar({ value, height = 8, material, track = 'rgba(128,132,1
       {fallback
         ? <span aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, height: '100%', width: `${v * 100}%`, borderRadius: height, background: CSS_METAL }} />
         : <canvas ref={canvas} aria-hidden="true" style={canvasStyle(bleed)} />}
-    </div>
-  );
-}
-
-// ─── Tabs ────────────────────────────────────────────────────────────────
-
-export interface LiquidTabsProps<T extends string> extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
-  options: ReadonlyArray<{ value: T; label: ReactNode }>;
-  value: T;
-  onChange: (value: T) => void;
-  label: string;
-  material?: LiquidMaterialProp;
-  thickness?: number;
-  radius?: number;
-  /** Fill behind the selected label, RGBA 0..1. */
-  fill?: readonly [number, number, number, number];
-}
-
-/** One-of-many choice. The metal frame stretches, necks and pulls itself across. */
-export function LiquidTabs<T extends string>({ options, value, onChange, label, material, thickness = 1.5, radius = 6, fill = [1, 1, 1, 0.07], style, ...rest }: LiquidTabsProps<T>) {
-  const host = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
-  const items = useRef<Array<HTMLButtonElement | null>>([]);
-  const bleed = 6;
-  const index = Math.max(0, options.findIndex((o) => o.value === value));
-  const p = useRef({ lead: new Spring(0, 210, 21), trail: new Spring(0, 75, 14), w: new Spring(0, 150, 20), ready: false }).current;
-  const aim = () => {
-    const b = items.current[index];
-    if (!b) return;
-    const x = b.offsetLeft + b.offsetWidth / 2;
-    if (!p.ready) { p.lead.snap(x); p.trail.snap(x); p.w.snap(b.offsetWidth); p.ready = true; }
-    p.lead.target = x; p.trail.target = x; p.w.target = b.offsetWidth;
-  };
-  const { fallback } = useLiquidSurface(host, canvas, {
-    material, bleed, flowing: true,
-    onResize: () => { p.ready = false; },
-    step: (dt, s) => {
-      aim();
-      const m = [p.lead.step(dt), p.trail.step(dt), p.w.step(dt)];
-      const b = items.current[index];
-      const h = b?.offsetHeight ?? s.height - 2 * bleed, y = (b?.offsetTop ?? 0) + h / 2 + bleed;
-      const w = Math.max(h * 0.5, p.w.value);
-      const gap = Math.abs(p.lead.value - p.trail.value), t = clamp01(gap / Math.max(1, w));
-      // Volume is kept roughly constant: the further they part, the thinner each gets.
-      const lw = w * (1 - 0.3 * t), tw = w * (1 - 0.55 * t);
-      const merge = Math.min(h * 1.1, gap), swell = (merge / 2) * (1 - 0.5 * t);
-      s.shape.bodies = [{ x: p.lead.value + bleed, y, w: lw, h: h * (1 - 0.04 * t) - swell, radius: radius + (h / 2 - radius) * t }];
-      if (gap > 0.2) s.shape.bodies.push({ x: p.trail.value + bleed, y, w: tw, h: h * (1 - 0.35 * t) - swell, radius: radius + (h / 2 - radius) * t });
-      s.shape.merge = merge;
-      s.shape.outline = thickness;
-      s.shape.fill = fill;
-      s.shape.bevel = Math.max(1, thickness / 2);
-      s.shape.pattern = 64;
-      return m.some(Boolean);
-    },
-  });
-  const onKeyDown = (e: KeyboardEvent) => {
-    const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-    if (d === 0) return;
-    e.preventDefault();
-    const n = (index + d + options.length) % options.length;
-    onChange(options[n].value);
-    items.current[n]?.focus();
-  };
-  return (
-    <div {...rest} ref={host} role="radiogroup" aria-label={label} onKeyDown={onKeyDown} style={{ position: 'relative', display: 'inline-flex', ...style }}>
-      {!fallback && <canvas ref={canvas} aria-hidden="true" style={canvasStyle(bleed)} />}
-      {options.map((o, i) => (
-        <button key={o.value} ref={(el) => { items.current[i] = el; }} type="button" role="radio" aria-checked={i === index}
-          tabIndex={i === index ? 0 : -1} onClick={() => onChange(o.value)}
-          style={fallback && i === index ? { boxShadow: `inset 0 0 0 ${thickness}px #b9bdc5`, borderRadius: radius } : undefined}>
-          <span style={{ position: 'relative' }}>{o.label}</span>
-        </button>
-      ))}
     </div>
   );
 }
