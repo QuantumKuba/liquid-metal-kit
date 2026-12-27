@@ -391,7 +391,7 @@ A number in one piece of metal, with smooth round numerals. When it changes, the
 <LiquidOrb state={busy ? 'thinking' : 'listening'} size={160} />
 ```
 
-A voice for an assistant. `state` `'idle' | 'listening' | 'thinking' | 'speaking'`, `level` 0..1 is how loud the sound is now (a number, or the ref `useLiquidLevel(stream)` returns for a `MediaStream`; left out, it keeps a rhythm of its own), `size` [160], `label` [Assistant]. It takes any `material`, the effects included.
+A voice for an assistant. `state` `'idle' | 'listening' | 'thinking' | 'speaking'`, `variant` `'drop'` [default, one body whose rim rings in standing waves while it listens and that swells while it speaks], `'ferrofluid'` [all spikes] or `'drops'` [a cloud of small drops that sound pulls in and throws off], `level` 0..1 is how loud the sound is now (a number, or the ref `useLiquidLevel(stream)` returns for a `MediaStream`; left out, it keeps a rhythm of its own), `size` [160], `label` [Assistant]. It takes any `material`, the effects included.
 
 ### LiquidDrops
 

@@ -22,11 +22,20 @@ also: assistant, AI, voice, speech, microphone, listening, speaking, audio, siri
 The four states are told apart by where the metal goes, not by colour.
 
 - **Resting.** One round drop that breathes slowly.
-- **Listening.** Sound comes in: rings of metal arrive from outside and sink into the drop, and its rim trembles with what it hears.
+- **Listening.** Sound comes in. The drop rings with it: its rim stands in waves, as liquid metal does on a plate that sound shakes. A quiet voice raises four points and a loud one six, and points and hollows change places with every beat. Rings of metal arrive from outside and sink into it.
 - **Thinking.** The drop draws in, and three beads leave it and circle it.
-- **Speaking.** Sound goes out: the whole drop swells with every syllable, its rim reaches further, and rings leave it.
+- **Speaking.** Sound goes out. The whole drop swells with every syllable, its rim reaches further, and rings leave it.
 
 Every change of state runs on springs, so one pose flows into the next.
+
+## Three variants
+
+`variant="drop"` is the one above. The other two make more of the metal.
+
+- **Ferrofluid.** All spikes, as ferrofluid raises at a magnet. Each answers the sound a little differently, like the bands of a spectrum. They are fine while it listens, shoot far out while it speaks, and one crest of them goes round while it thinks.
+- **Drops.** A drop with a cloud of nine smaller ones, moved by physics alone: a spring draws each to its place, its neighbours push it off, and sound throws it. Listening, they float round the drop and every sound pulls them into it. Speaking, they sit inside it and every syllable throws them off, further for louder, before they fall back. Thinking, they chase each other round it.
+
+::preview orb-variants tall
 
 ## Following the sound
 
