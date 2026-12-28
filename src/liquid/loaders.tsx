@@ -1,12 +1,12 @@
 /** Loaders: metal that keeps moving while there is no number, a vessel that fills when there is one, and numerals of metal. */
-import { useRef, type HTMLAttributes, type ReactNode } from 'react';
+import { useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { canvasStyle, clamp01, CSS_METAL } from './components';
 import { LiquidCounter } from './controls';
 import { disc, Metal, solid, useKitStyles, useOnce } from './parts';
 import { buildSdf } from './sdf';
 import { Spring } from './spring';
-import { prefersReducedMotion, type LiquidBody, type LiquidField } from './surface';
-import { useLiquidSurface, type LiquidMaterialProp } from './useLiquidSurface';
+import { prefersReducedMotion, type LiquidBody, type LiquidField, type LiquidShape } from './surface';
+import { useIsoLayoutEffect, useLiquidSurface, type LiquidMaterialProp } from './useLiquidSurface';
 
 // ─── Loader ──────────────────────────────────────────────────────────────
 
@@ -114,6 +114,9 @@ export function LiquidVessel({ value, label, size = 112, radius, showValue = fal
 
 // ─── Digits ──────────────────────────────────────────────────────────────
 
+/** How one number becomes the next. `pour`, `bead` and `whirl` are quiet enough for a loader; `melt`, `burst` and `spikes` are for a number that is an event. */
+export type LiquidDigitsChange = 'pour' | 'bead' | 'whirl' | 'melt' | 'burst' | 'spikes';
+
 export interface LiquidDigitsProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'> {
   value: number;
   format?: Intl.NumberFormatOptions;
@@ -122,6 +125,8 @@ export interface LiquidDigitsProps extends Omit<HTMLAttributes<HTMLSpanElement>,
   size?: number;
   /** Fewest places it takes up. A loader with 4 keeps its width from 0% to 100%. */
   places?: number;
+  /** How one number becomes the next. */
+  change?: LiquidDigitsChange;
   /** Numerals from a font of yours, as in CSS and without a size, such as `900 ui-rounded`. Left out, it draws its own round ones. */
   font?: string;
   flowing?: boolean;
@@ -164,21 +169,25 @@ function setIn(font: string, size: number, c: string): { px: number; w: number }
   // Numerals share one width, so a number does not shift as it counts.
   return { px, w: pen.measureText(/\d/.test(c) ? '0' : c).width };
 }
-const advance = (c: string, size: number, font: string | undefined) => (font === undefined && NUMERALS[c] ? (NUMERALS[c].w * size) / 100 : setIn(font ?? '800 system-ui', size, c).w);
+/** The kit's numerals share one width too, wide enough for the widest. */
+const PLACE = 68;
+const own = (c: string) => (/[\d\u2007]/.test(c) ? PLACE : NUMERALS[c].w);
+const advance = (c: string, size: number, font: string | undefined) => (font === undefined && NUMERALS[c] ? (own(c) * size) / 100 : setIn(font ?? '800 system-ui', size, c).w);
 
 /** Each character is measured once and kept: a number that changes only puts shapes it already has side by side. */
 const cast = new Map<string, LiquidField | null>();
 function glyph(c: string, size: number, font: string | undefined, pad: number, res: number): LiquidField | null {
   const key = `${font ?? ''}|${size}|${pad}|${res.toFixed(3)}|${c}`;
   if (cast.has(key)) return cast.get(key) ?? null;
-  const own = font === undefined ? NUMERALS[c] : undefined, w = advance(c, size, font);
-  const field = own && !own.d && !own.drops ? null : buildSdf(w + 2 * pad, size + 2 * pad, (ctx) => {
+  const drawn = font === undefined ? NUMERALS[c] : undefined, w = advance(c, size, font);
+  const field = drawn && !drawn.d && !drawn.drops ? null : buildSdf(w + 2 * pad, size + 2 * pad, (ctx) => {
     ctx.translate(pad, pad);
-    if (own) {
+    if (drawn) {
       ctx.scale(size / 100, size / 100);
+      ctx.translate((own(c) - drawn.w) / 2, 0);
       ctx.lineWidth = TUBE; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      if (own.d) ctx.stroke(new Path2D(own.d));
-      for (const [x, y, r] of own.drops ?? []) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+      if (drawn.d) ctx.stroke(new Path2D(drawn.d));
+      for (const [x, y, r] of drawn.drops ?? []) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
     } else {
       ctx.font = cssFont(font ?? '800 system-ui', setIn(font ?? '800 system-ui', size, c).px);
       ctx.fillText(c, 0, size);
@@ -189,49 +198,130 @@ function glyph(c: string, size: number, font: string | undefined, pad: number, r
   return field;
 }
 
-/** A number in one piece of metal. When it changes, the new number is poured down through the old one. */
-export function LiquidDigits({ value, format, locales = 'en-US', size = 72, places = 0, font, flowing = true, material, className = '', style, ...rest }: LiquidDigitsProps) {
+/** Seconds each change takes, the metal it needs round the number as a share of its height, and how far apart the numerals start. */
+const CHANGE: Record<LiquidDigitsChange, { s: number; room: number; apart: number }> = {
+  pour: { s: 0.8, room: 0.18, apart: 0 }, bead: { s: 0.75, room: 0.18, apart: 0.08 }, whirl: { s: 1, room: 0.2, apart: 0.1 },
+  melt: { s: 1.5, room: 0.22, apart: 0 }, burst: { s: 1.4, room: 0.6, apart: 0.05 }, spikes: { s: 1.3, room: 0.3, apart: 0.09 },
+};
+const ease = (t: number) => t * t * (3 - 2 * t);
+type Cell = { x: number; w: number };
+/** Drops that carry a numeral off and gather as the next one. `on` holds where they leave and land, picked once per change. */
+function drops(cells: LiquidShape['change'] & object, on: Array<{ cell: number; a: number[]; b: number[]; turn: number }>, size: number, room: number): LiquidBody[] {
+  return on.map(({ cell, a, b, turn }) => {
+    // They swell up on the numeral first, fly, and sink into the next one only once they have landed.
+    const { t } = cells.cells[cell], fly = clamp01((t - 0.12) / 0.7), go = ease(fly), out = Math.sin(Math.PI * fly ** 0.75) * room * (0.65 + 0.35 * Math.sin(turn * 7));
+    const grow = ease(clamp01(t / 0.16)) * ease(clamp01((1 - t) / 0.2)), r = size * (0.085 + 0.045 * Math.abs(Math.sin(turn * 3))) * grow, spin = turn + 1.8 * fly;
+    return { x: a[0] + (b[0] - a[0]) * go + Math.cos(spin) * out, y: a[1] + (b[1] - a[1]) * go + Math.sin(spin) * out, w: 2 * r, h: 2 * r, radius: r };
+  });
+}
+/** A crown round the bead in each cell. It stays inside its own place sideways, so no numeral is pierced by its neighbour. */
+function spikes(cells: LiquidShape['change'] & object, size: number): LiquidShape['strokes'] {
+  const each = Math.min(12, Math.floor(32 / Math.max(1, cells.cells.length)));
+  return cells.cells.flatMap(({ x, w, t }, c) => {
+    const up = ease(clamp01((t - 0.2) / 0.25)) * ease(clamp01((0.82 - t) / 0.27));
+    if (up <= 0.01) return [];
+    return Array.from({ length: each }, (_, i) => {
+      const turn = ((i + c * 0.5) / each) * 2 * Math.PI + 0.5 * t, long = 0.72 + 0.28 * Math.sin(i * 2.4 + t * 9);
+      const reach = (k: number, side: number) => size * 0.17 + (k - size * 0.17) * up * long * side;
+      return { x1: x + Math.cos(turn) * size * 0.14, y1: cells.y + Math.sin(turn) * size * 0.14, x2: x + Math.cos(turn) * reach(Math.min(w * 0.6, size * 0.6), 1), y2: cells.y + Math.sin(turn) * reach(size * 0.72, 1), radius: size * 0.075 * up, taper: size * 0.006 };
+    });
+  });
+}
+
+/** A number in one piece of metal. When it changes, the metal of the old number becomes the new one. */
+export function LiquidDigits({ value, format, locales = 'en-US', size = 72, places = 0, change = 'pour', font, flowing = true, material, className = '', style, ...rest }: LiquidDigitsProps) {
   useKitStyles();
-  const text = new Intl.NumberFormat(locales, format).format(value), chars = [...text.padStart(places, '\u2007')];
-  const host = useRef<HTMLSpanElement>(null), canvas = useRef<HTMLCanvasElement>(null);
-  const pad = Math.ceil(size * 0.18), res = Math.min(2, 700 / (size + 2 * pad)), gap = font === undefined ? size * 0.07 : 0;
-  const width = Math.ceil(chars.reduce((sum, c) => sum + advance(c, size, font) + gap, -gap));
-  const p = useOnce(() => ({ key: '', chars: [] as string[], prev: [] as string[], from: null as LiquidField | null, to: null as LiquidField | null, t: 1 }));
-  /** The characters side by side as one shape, set against the right edge of a canvas `across` CSS px wide. */
+  const text = new Intl.NumberFormat(locales, format).format(value), chars = [...text.padStart(places, '\u2007')], said = chars.join('');
+  const host = useRef<HTMLSpanElement>(null), canvas = useRef<HTMLCanvasElement>(null), [, settle] = useState(0);
+  const how = CHANGE[change], pad = Math.ceil(size * how.room), res = Math.min(2, 700 / (size + 2 * pad)), gap = font === undefined ? size * 0.07 : 0;
+  const span = (what: string[]) => Math.ceil(what.reduce((sum, c) => sum + advance(c, size, font) + gap, -gap));
+  const p = useOnce(() => ({ key: '', chars: [] as string[], prev: [] as string[], from: null as LiquidField | null, to: null as LiquidField | null, t: 1, cells: [] as Cell[], on: [] as Parameters<typeof drops>[1], right: 0, width: 0 }));
+  // While a number changes there is room for both, so a longer old one is not cut off.
+  const width = Math.max(span(chars), p.chars.length ? span(p.chars) : 0, p.t < 1 && p.prev.length ? span(p.prev) : 0);
+  /** Where each character stands, from the right edge of a canvas `across` CSS px wide. */
+  const stand = (what: string[], across: number): Cell[] => {
+    let x = across - pad;
+    return [...what].reverse().map((c) => { const w = advance(c, size, font); x -= w; const at = { x: x + w / 2, w }; x -= gap; return at; });
+  };
+  /** The characters side by side as one shape. */
   const compose = (what: string[], across: number): LiquidField => {
     const W = Math.max(1, Math.round(across * res)), H = Math.max(1, Math.round((size + 2 * pad) * res)), far = pad * 1.4, data = new Float32Array(W * H).fill(far);
-    let x = across - pad;
-    for (let i = what.length - 1; i >= 0; i--) {
-      x -= advance(what[i], size, font);
-      const g = glyph(what[i], size, font, pad, res), x0 = Math.round((x - pad) * res);
+    for (const [i, { x, w }] of stand(what, across).entries()) {
+      const g = glyph(what[what.length - 1 - i], size, font, pad, res), x0 = Math.round((x - w / 2 - pad) * res);
       if (g) for (let gy = 0; gy < Math.min(H, g.height); gy++) for (let gx = Math.max(0, -x0); gx < Math.min(g.width, W - x0); gx++) {
         const at = gy * W + x0 + gx, d = g.data[gy * g.width + gx];
         if (d < data[at]) data[at] = d;
       }
-      x -= gap;
     }
     return { data, width: W, height: H };
+  };
+  /** The places that hold something else now. Melting takes the whole number along. */
+  const changed = (across: number): Cell[] => {
+    const a = stand(p.prev, across), b = stand(p.chars, across), cells: Cell[] = [];
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      const same = p.prev[p.prev.length - 1 - i] === p.chars[p.chars.length - 1 - i] && Math.abs((a[i]?.x ?? 0) - (b[i]?.x ?? 0)) < 0.5;
+      if (same) continue;
+      const both = [a[i], b[i]].filter(Boolean), l = Math.min(...both.map((c) => c.x - c.w / 2)) - gap / 2, r = Math.max(...both.map((c) => c.x + c.w / 2)) + gap / 2;
+      cells.push({ x: (l + r) / 2, w: r - l });
+    }
+    if (change !== 'melt' || !cells.length) return cells;
+    const w = Math.max(span(p.prev), span(p.chars)) + gap;
+    return [{ x: across - pad + gap / 2 - w / 2, w }];
+  };
+  /** Points inside a shape within a cell, spread evenly. An empty place gives its middle. */
+  const points = (f: LiquidField, { x, w }: Cell, n: number): number[][] => {
+    const all: number[][] = [];
+    for (let gy = 0; gy < f.height; gy += 3) for (let gx = Math.max(0, Math.round((x - w / 2) * res)); gx < Math.min(f.width, (x + w / 2) * res); gx += 3) if (f.data[gy * f.width + gx] < -size * 0.05) all.push([gx / res, gy / res]);
+    return Array.from({ length: n }, (_, i) => all[Math.floor(((i + 0.5) / n) * all.length)] ?? [x, pad + size / 2]);
   };
   const { fallback } = useLiquidSurface(host, canvas, {
     material, flowing, bleed: pad,
     step: (dt, s) => {
-      const said = chars.join(''), key = `${said}|${size}|${font}|${s.width}`;
-      if (key !== p.key) {
+      // A change under way is finished first, only faster, and then goes to the latest number.
+      const fresh = said !== p.chars.join(''), start = fresh && p.t >= 1, key = `${size}|${font}|${change}|${s.width}`;
+      if (start) { p.prev = p.chars; p.chars = chars; p.t = prefersReducedMotion() || p.prev.length === 0 ? 1 : 0; }
+      if (start || key !== p.key) {
+        const was = start && key === p.key ? p.to : null;
         p.key = key;
-        const was = p.t >= 1 ? p.to : null, fresh = said !== p.chars.join('');
-        if (fresh) { p.prev = p.chars; p.chars = chars; p.t = prefersReducedMotion() ? 1 : 0; }
         p.to = compose(p.chars, s.width);
-        // The old number as it stands on the graphics card already, when it is the same width. Else it is set again at this width, so its numerals stay in their places from the right while the new one comes.
-        p.from = p.t >= 1 ? null : fresh && was && was.width === p.to.width && was.height === p.to.height ? was : compose(p.prev, s.width);
+        p.from = p.t >= 1 ? null : was ?? compose(p.prev, s.width);
+        p.cells = p.from ? changed(s.width) : [];
+        const n = Math.max(1, Math.min(8, Math.floor(24 / Math.max(1, p.cells.length))));
+        p.on = p.from && change === 'burst' ? p.cells.slice(0, 12).flatMap((c, cell) => {
+          const a = points(p.from as LiquidField, c, n), b = points(p.to as LiquidField, c, n);
+          return a.map((at, i) => ({ cell, a: at, b: b[(i * 3) % n], turn: (i / n) * 2 * Math.PI + cell }));
+        }) : [];
       }
       s.shape.bevel = font === undefined ? (size * TUBE) / 200 : size * 0.09;
       s.shape.pattern = size * 1.5;
-      if (p.t >= 1 || !p.from) { p.from = null; s.shape.sdf = p.to; s.shape.sdfTo = null; return false; }
-      p.t = Math.min(1, p.t + dt / 0.8);
-      s.shape.sdf = p.from; s.shape.sdfTo = p.to;
-      s.shape.pour = p.t * p.t * (3 - 2 * p.t);
-      return true;
+      s.shape.bodies = []; s.shape.strokes = []; s.shape.change = null;
+      if (p.t < 1 && p.from) {
+        p.t = Math.min(1, p.t + (dt / how.s) * (fresh ? 2.2 : 1));
+        s.shape.sdf = p.from; s.shape.sdfTo = p.to; s.shape.pour = ease(p.t);
+        // More numerals than can move on their own are poured.
+        if (change !== 'pour' && p.cells.length <= 12) {
+          const last = p.cells.length - 1, apart = last > 0 ? Math.min(how.apart, 0.3 / last) : 0;
+          const now = { kind: change === 'spikes' ? 'bead' as const : change, y: pad + size / 2, height: size, cells: p.cells.map((c, i) => ({ ...c, t: clamp01((p.t - i * apart) / (1 - last * apart)) })) };
+          s.shape.change = now;
+          s.shape.merge = size * (change === 'spikes' ? 0.06 : 0.1);
+          if (change === 'burst') s.shape.bodies = drops(now, p.on, size, pad - size * 0.17);
+          if (change === 'spikes') s.shape.strokes = spikes(now, size);
+        }
+        if (p.t < 1) return true;
+        s.shape.change = null; s.shape.bodies = []; s.shape.strokes = [];
+        settle((n) => n + 1);
+      }
+      p.from = null; s.shape.sdf = p.to; s.shape.sdfTo = null;
+      return said !== p.chars.join('');
     },
+  });
+  // A number that takes up more or less room is moved by the page at once. It glides there instead.
+  useIsoLayoutEffect(() => {
+    const el = host.current;
+    if (!el) return;
+    const right = el.offsetLeft + el.offsetWidth, by = p.right - right, grown = Math.abs(width - p.width);
+    if (p.width && grown > 0 && Math.abs(by) > 0.5 && Math.abs(by) <= grown + 1 && !prefersReducedMotion()) canvas.current?.animate?.([{ transform: `translateX(${by}px)` }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.3,0,.1,1)' });
+    p.right = right; p.width = width;
   });
   return (
     <span {...rest} ref={host} className={`lm ${className}`} style={{ display: 'inline-block', width, height: size, flex: 'none', verticalAlign: 'baseline', ...style }}>

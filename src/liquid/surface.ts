@@ -8,7 +8,7 @@
  */
 import { compileShader, linkProgram } from '../engine/shaders';
 import { lookOf, setLook, withLook } from './effects/looks';
-import { LIQUID_FRAG, LIQUID_VERT, MAX_BODIES, MAX_STROKES } from './shader';
+import { LIQUID_FRAG, LIQUID_VERT, MAX_BODIES, MAX_CELLS, MAX_STROKES } from './shader';
 import { LIQUID_MATERIALS, type LiquidMaterial } from './materials';
 import { Spring } from './spring';
 
@@ -45,7 +45,10 @@ export interface LiquidShape {
   /** A second shape that takes the place of `sdf` from the top down, as `pour` goes from 0 to 1. A swell of metal runs at the front. */
   sdfTo: LiquidField | null;
   pour: number;
+  /** Another way from `sdf` to `sdfTo`: cell by cell, each in its own time. Left out, it is poured. */
+  change: { kind: 'bead' | 'whirl' | 'melt' | 'burst'; y: number; height: number; cells: Array<{ x: number; w: number; t: number }> } | null;
 }
+const CHANGES = ['pour', 'bead', 'whirl', 'melt', 'burst'];
 /** Signed distances in CSS px, negative inside, in rows from the top left. Keep the same `data` for the same shape: it is sent to the graphics card once. */
 export interface LiquidField { data: Float32Array; width: number; height: number }
 
@@ -144,7 +147,7 @@ function wakeHeld(): void {
 
 export class LiquidSurface {
   readonly shape: LiquidShape = {
-    bodies: [], merge: 0, outline: 0, fill: [0, 0, 0, 0], arc: null, strokes: [], frame: null, frameMerge: 0, wave: null, swell: null, dent: null, bevel: 6, pattern: 60, sdf: null, sdfTo: null, pour: 0,
+    bodies: [], merge: 0, outline: 0, fill: [0, 0, 0, 0], arc: null, strokes: [], frame: null, frameMerge: 0, wave: null, swell: null, dent: null, bevel: 6, pattern: 60, sdf: null, sdfTo: null, pour: 0, change: null,
   };
   material: LiquidMaterial = LIQUID_MATERIALS.silver;
   width = 0;
@@ -305,6 +308,12 @@ export class LiquidSurface {
     gl.uniform1i(u('u_sdfTo'), 1);
     // The front runs from just above the shape to just below it, so nothing of it shows at either end.
     gl.uniform3f(u('u_pour'), -POUR_BAND + Math.max(0, Math.min(1, s.pour)) * (1 + 2 * POUR_BAND), POUR_BAND, s.bevel * 0.7);
+    const cells = (s.change?.cells ?? []).slice(0, MAX_CELLS), at = new Float32Array(MAX_CELLS * 3);
+    for (const [i, c] of cells.entries()) at.set([c.x, c.w / 2, c.t], i * 3);
+    gl.uniform1i(u('u_change'), CHANGES.indexOf(s.change?.kind ?? 'pour'));
+    gl.uniform1i(u('u_cells'), cells.length);
+    gl.uniform3fv(u('u_cell'), at);
+    gl.uniform2f(u('u_cellY'), s.change?.y ?? 0, s.change?.height ?? 1);
     if (s.sdf) {
       if (s.sdfTo) this.bind(gl, 1, s.sdfTo, s.sdf.data);
       this.bind(gl, 0, s.sdf, s.sdfTo?.data);

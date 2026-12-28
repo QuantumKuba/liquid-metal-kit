@@ -36,5 +36,5 @@ export type { EffectColors } from './effects/color';
 export type { EffectShape, EffectFit } from './effects/core';
 export { LiquidDrip, LiquidSplash, LiquidTrail, type LiquidDripProps, type LiquidSplashProps, type LiquidTrailProps } from './droplets';
 export { LiquidMagnet, LiquidFerrofluid, type LiquidMagnetProps, type LiquidFerrofluidProps } from './magnet';
-export { LiquidLoader, LiquidVessel, LiquidDigits, type LiquidLoaderProps, type LiquidVesselProps, type LiquidDigitsProps } from './loaders';
+export { LiquidLoader, LiquidVessel, LiquidDigits, type LiquidLoaderProps, type LiquidVesselProps, type LiquidDigitsProps, type LiquidDigitsChange } from './loaders';
 export { LiquidOrb, useLiquidLevel, type LiquidOrbProps } from './orb';

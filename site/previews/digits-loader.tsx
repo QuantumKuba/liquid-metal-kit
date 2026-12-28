@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LiquidBar, LiquidDigits } from 'liquid-metal-kit';
 
-// The number and a bar together, counting by themselves. `places` holds the width from 0% to 100%.
+// The number and a bar together, counting by themselves. `places` holds the width from 0% to 100%, and the number ends where the bar does.
 export default function Loading() {
   const [done, setDone] = useState(0);
   useEffect(() => {
@@ -10,7 +10,7 @@ export default function Loading() {
   }, []);
   return (
     <div className="col" style={{ width: 'min(300px, 100%)', gap: 16 }}>
-      <LiquidDigits value={done} format={{ style: 'percent' }} places={4} size={48} />
+      <LiquidDigits value={done} format={{ style: 'percent' }} places={4} size={48} style={{ alignSelf: 'flex-end' }} />
       <LiquidBar label="Loading" value={done} />
     </div>
   );

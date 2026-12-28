@@ -13,6 +13,8 @@ import { GLSL_LOOKS } from './effects/looks';
 
 export const MAX_BODIES = 24;
 export const MAX_STROKES = 32;
+/** Numerals that can change at once, each in its own time. */
+export const MAX_CELLS = 12;
 
 export const GLSL_NOISE = `vec3 permute(vec3 x){ return mod(((x*34.)+1.)*x, 289.); }
 float snoise(vec2 v){
@@ -79,6 +81,10 @@ uniform sampler2D u_sdf;
 uniform bool u_hasSdfTo;
 uniform sampler2D u_sdfTo;
 uniform vec3 u_pour;      // where the front is down the canvas (0..1), how tall it is, and its swell in CSS px
+uniform int u_change;     // how a cell gets from one shape to the other, see change()
+uniform int u_cells;
+uniform vec3 u_cell[${MAX_CELLS}];      // centre x, half width, progress 0..1
+uniform vec2 u_cellY;     // middle and height of the shapes
 uniform vec3 u_light, u_dark, u_accentA, u_accentB;
 uniform float u_accent;   // share of the metal the accents cover
 uniform float u_frameMerge;
@@ -107,6 +113,49 @@ float arc(vec2 p){
   vec2 e = u_arc.x * vec2(sin(e_), -cos(e_));
   return min(length(p - s), length(p - e)) - half_;
 }
+// One cell of a shape on its way to the next. The slab keeps it to its own cell, so a neighbour is never drawn twice.
+float cut(sampler2D shape, vec2 p, vec3 c){ return max(texture(shape, p / u_size).r, abs(p.x - c.x) - c.y); }
+float change(vec2 p, vec3 c){
+  float t = c.z, tall = u_cellY.y, mid = 1. - abs(2.*t - 1.);
+  vec2 o = p - vec2(c.x, u_cellY.x);
+  if (u_change == 1) {
+    // Bead: it draws itself together into a drop, and the next one runs out of the drop. Read over a ring, so no corner stays sharp on the way.
+    float m = smoothstep(0., 1., mid), ball = length(o) - tall*.26, d = 0., wide = tall*.13*min(1., m*2.5);
+    for (int i = 0; i < 6; i++) {
+      float turn = float(i)*TAU/6.;
+      vec2 q = p + wide*vec2(cos(turn), sin(turn));
+      d += (t < .5 ? cut(u_sdf, q, c) : cut(u_sdfTo, q, c)) / 6.;
+    }
+    return mix(d - wide*.3, ball, m);
+  }
+  if (u_change == 2) {
+    // Whirl: stirred round its middle, faster towards the centre, and drawn into a drop. The new one unwinds in the same direction.
+    float s = smoothstep(0., 1., t), pull = exp(-dot(o, o) / (tall*tall*.16)), m = smoothstep(0., 1., mid);
+    vec2 w = o * (1. + 2.3*m*m), at = vec2(c.x, u_cellY.x);
+    float a = 5.*pull*s, b = 5.*pull*(s - 1.);
+    float was = 0., next = 0., wide = tall*.12*m;
+    for (int i = 0; i < 4; i++) {
+      float turn = (float(i) + .5)*TAU/4.;
+      vec2 r = wide*vec2(cos(turn), sin(turn));
+      was += cut(u_sdf, at + mat2(cos(a), -sin(a), sin(a), cos(a))*w + r, c)*.25;
+      next += cut(u_sdfTo, at + mat2(cos(b), -sin(b), sin(b), cos(b))*w + r, c)*.25;
+    }
+    return smin((mix(was, next, smoothstep(.42, .58, t)) - wide*.3) / (1. + 2.3*m*m), length(o) - tall*(.46*m - .19), tall*.2*m);
+  }
+  if (u_change == 3) {
+    // Melt: it sinks into a pool on the floor, unevenly, and the next one rises out of the pool.
+    float low = u_cellY.x + tall*.55, uneven = 1. + .3*sin(p.x/tall*4.3 + 1.) + .16*sin(p.x/tall*9.7);
+    float down = smoothstep(0., .56, t)*1.45*tall*uneven, up = (1. - smoothstep(.44, 1., t))*1.45*tall*uneven;
+    float d = min(cut(u_sdf, p - vec2(0., down), c), cut(u_sdfTo, p - vec2(0., up), c));
+    float full = smoothstep(.06, .4, t)*(1. - smoothstep(.6, .94, t)), deep = tall*.2*full;
+    float top = low - deep*(1. + .16*sin(p.x/tall*6. - t*14.)) + tall*.05*(1. - min(1., full*3.));
+    // The pool comes up from under the floor, and the floor rounds off whatever stands on it.
+    d = smin(d*mix(1., .8, full), box(p - vec2(c.x, top + tall*.3), vec2(c.y, tall*.3), tall*.14), tall*.26*full);
+    return -smin(-d, low - p.y, tall*.16*full);
+  }
+  // Burst: it thins away under the drops that carry it off, and fills again where they land.
+  return min(cut(u_sdf, p, c) + tall*.2*smoothstep(.04, .26, t), cut(u_sdfTo, p, c) + tall*.2*(1. - smoothstep(.72, .98, t)));
+}
 // Distance to the merged body, before any outline is cut from it.
 float field(vec2 p){
   if (u_dentSize > 0.) {
@@ -117,7 +166,17 @@ float field(vec2 p){
   if (u_hasSdf) {
     vec2 uv = p / u_size;
     d = texture(u_sdf, uv).r;
-    if (u_hasSdfTo) {
+    if (u_hasSdfTo && u_change > 0) {
+      // What stays the same stands still between the cells that change.
+      float still = texture(u_sdfTo, uv).r, moving = 1e4;
+      for (int i = 0; i < ${MAX_CELLS}; i++) {
+        if (i >= u_cells) break;
+        float side = abs(p.x - u_cell[i].x) - u_cell[i].y;
+        still = max(still, -side);
+        if (side < u_cellY.y*.3) moving = smin(moving, change(p, u_cell[i]), u_cellY.y*.12*(1. - abs(2.*u_cell[i].z - 1.)));
+      }
+      d = min(still, moving);
+    } else if (u_hasSdfTo) {
       // Above the front it is the new shape already, below it still the old one, and at the front the metal of both runs together.
       float front = (uv.y - u_pour.x) / u_pour.y;
       d = mix(d, texture(u_sdfTo, uv).r, smoothstep(1., -1., front)) - u_pour.z * exp(-1.7 * front * front);

@@ -383,7 +383,7 @@ Progress as a level of metal that rises and slops. `showValue` [false] puts the 
 <LiquidDigits value={done / total} format={{ style: 'percent' }} places={4} size={64} />
 ```
 
-A number in one piece of metal, with smooth round numerals. When it changes, the new number is poured down through the old one. `format` is `Intl.NumberFormatOptions`, `locales`, `size` [72] is the height in px, `places` keeps that many places so the width holds still (4 for a percentage), `font` takes the numerals from a font of yours (such as `900 ui-rounded`) in place of the kit's own, `flowing`. It takes any `material`, the effects included.
+A number in one piece of metal, with smooth round numerals. All numerals are equally wide, so it stands still while it counts. `change` [pour] is how one number becomes the next: `pour`, `bead` and `whirl` are quiet enough for a loader; `melt`, `burst` and `spikes` are for a number that is an event, such as a final score. `format` is `Intl.NumberFormatOptions`, `locales`, `size` [72] is the height in px, `places` keeps that many places so the width holds still (4 for a percentage), `font` takes the numerals from a font of yours (such as `900 ui-rounded`) in place of the kit's own, `flowing`. It takes any `material`, the effects included.
 
 ### LiquidOrb
 
