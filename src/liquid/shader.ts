@@ -159,14 +159,27 @@ void main(){
   // Keep a margin: the derivative below needs valid neighbours at the edge.
   if (d*u_dpr > 3. && inside <= 0.) { fragColor = vec4(0.); return; }
 
-  float e = u_hasSdf ? 1.5 : .75;
-  vec2 g = vec2(total(p + vec2(e,0.)) - total(p - vec2(e,0.)),
-                total(p + vec2(0.,e)) - total(p - vec2(0.,e))) / (2.*e);
-  float gl = length(g);
-  if (gl > 1.) g /= gl;
-  float x = clamp(-d / u_bevel, 0., 1.);
+  // Solid metal takes its slope over three staggered rings. Read at a point, it would jump along every centre line
+  // and wherever a round end meets a straight side, and each jump shows as a crease in the reflection.
+  // The rings start small at the edge, so metal next to other metal does not read its neighbour.
+  float depth = -d, e = max(u_hasSdf ? 1.5 : .75, min(u_bevel*.35 + max(0., depth)*1.5, u_bevel*.75));
+  vec2 g = vec2(0.);
+  if (depth < 2.*u_bevel) {
+    float mean = 0.;
+    for (int i = 0; i < 18; i++) {
+      float turn = float(i)*TAU/18.;
+      vec2 o = vec2(cos(turn), sin(turn)) * (1. - .29*float(i % 3));
+      float v = total(p + o*e);
+      g += o*v; mean += v/18.;
+    }
+    g /= 5.04*e;                              // half the sum of the squared radii, so a plain slope reads as 1
+    float gl = length(g);
+    if (gl > 1.) g /= gl;
+    depth = mix(depth, -mean, smoothstep(0., .8*u_bevel, depth));
+  }
+  float x = clamp(depth / u_bevel, 0., 1.);
   float tilt = 1. - x;                        // 1 at the rim, easing to 0 on the flat
-  vec2 n = g * tilt * tilt * (3. - 2.*tilt);
+  vec2 n = g * tilt * tilt;
   // A hairline is too thin to show a rounded profile; bands across it read as wobble.
   n *= rim < surface(body) ? .12 : smoothstep(.5, 4., u_bevel);
   float nz = sqrt(max(0., 1. - dot(n, n)));
@@ -179,7 +192,8 @@ void main(){
     return;
 #endif
   float noise = snoise(q*.9 + vec2(u_time*.11, -u_time*.17));
-  float dir = q.x*.55 + q.y*.85 + n.y*.42 + n.x*.22;
+  // The slope turns ever faster towards the rim, so the reflections bend round it and run out along it.
+  float dir = q.x*.55 + q.y*.85 + n.y*.42 + n.x*.22 + (1. - sqrt(1. - .9*min(1., dot(n, n))))*.75;
   dir += u_distortion * noise * .45;
   dir = dir * u_repetition - u_time*.3;
   float split = u_dispersion * (.05 + .10*(1. - nz) + .04*noise);
@@ -190,6 +204,8 @@ void main(){
   vec3 c = vec3(chrome(u_light.r, u_dark.r, sr, blur),
                 chrome(u_light.g, u_dark.g, sg, blur),
                 chrome(u_light.b, u_dark.b, sb, blur));
+  // Bands finer than a few pixels would sparkle, so they settle into their average.
+  c = mix(c, mix(u_dark, u_light, .6), smoothstep(.12, .45, fwidth(dir)));
   if (u_accent > 0.) {
     // Two inks carried by slower, larger eddies than the reflection itself.
     vec2 f = q*.55 + .35*vec2(noise, -noise) + vec2(-u_time*.07, u_time*.05);
