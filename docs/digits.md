@@ -1,6 +1,6 @@
 # Digits
 
-A number in one piece of metal, with smooth round numerals. When it changes, the new number is poured down through the old one.
+A number in one piece of metal, with smooth round numerals. When it changes, its metal becomes the new number, in one of six ways.
 
 ```tsx
 import { useEffect, useState } from 'react';
@@ -15,7 +15,7 @@ export default function Percent() {
   }, [running]);
   return (
     <div className="col" style={{ alignItems: 'center', gap: 28 }}>
-      <LiquidDigits value={done} format={{ style: 'percent' }} places={4} size={104} />
+      <LiquidDigits value={done} format={{ style: 'percent' }} size={104} />
       <div className="row">
         <LiquidButton size="sm" variant="outline" onClick={() => setDone(done >= 1 ? 0 : Math.min(1, done + 0.17))}>{done >= 1 ? 'Empty it' : 'Add 17%'}</LiquidButton>
         <LiquidButton size="sm" variant="outline" onClick={() => { if (done >= 1) setDone(0); setRunning(!running); }}>{running ? 'Pause' : done >= 1 ? 'Start again' : 'Run to the end'}</LiquidButton>
@@ -53,19 +53,57 @@ import { LiquidDigits } from 'liquid-metal-kit';
 
 A number is one piece of metal: round numerals, each bent from a single tube.
 
-When the value changes, the new number is poured in from the top. A front runs down through the piece: above it the metal already has its new shape, below it still the old one, and at the front itself the two run together in a swell. Numerals that stay the same only bulge for a moment as the front passes through them.
+When the value changes, the new number is poured in from the top, unless you pick [another way](#ways-to-change). A front runs down through the piece: above it the metal already has its new shape, below it still the old one, and at the front itself the two run together in a swell. Numerals that stay the same only bulge for a moment as the front passes through them.
 
 Each numeral is shaped once and kept. A change only sets shapes it already has side by side, so nothing is measured or read back while the page is running.
 
+## Ways to change
+
+`change` picks how one number becomes the next. Only the numerals that differ move, except in a melt, which takes the whole number along.
+
+- `pour`: the new number runs down through the old one.
+- `bead`: each numeral draws itself together into a drop, and the next one runs out of it.
+- `whirl`: each numeral is stirred into a whirlpool and unwinds as the next.
+- `melt`: the number sinks into a pool and the new one rises from it.
+- `burst`: the metal flies apart in drops, which gather as the new number.
+- `spikes`: each numeral draws into a ball that bristles like ferrofluid, then settles.
+
+```tsx
+import { useEffect, useState } from 'react';
+import { LiquidDigits, LiquidTabs, type LiquidDigitsChange } from 'liquid-metal-kit';
+
+const WAYS = [
+  { value: 'pour', label: 'Pour' }, { value: 'bead', label: 'Bead' }, { value: 'whirl', label: 'Whirl' },
+  { value: 'melt', label: 'Melt' }, { value: 'burst', label: 'Burst' }, { value: 'spikes', label: 'Spikes' },
+] as const satisfies ReadonlyArray<{ value: LiquidDigitsChange; label: string }>;
+
+// One number, six ways to become the next.
+export default function Changes() {
+  const [way, setWay] = useState<LiquidDigitsChange>('burst'), [n, setN] = useState(2048);
+  useEffect(() => {
+    const t = setInterval(() => setN((v) => (v * 7 + 1361) % 9000 + 1000), 2400);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <div className="col" style={{ alignItems: 'center', gap: 56 }}>
+      <LiquidDigits value={n} format={{ useGrouping: false }} change={way} size={112} />
+      <LiquidTabs label="How the number changes" value={way} onChange={setWay} options={WAYS} />
+    </div>
+  );
+}
+```
+
+The first three are quiet enough for a loader. Keep the other three for a number that is an event: a final score, a total, a record. A change that is still running when the next value comes is finished first, only faster.
+
 ## Keeping its width
 
-With `places` the number always takes at least that many places. A loader then holds its width from 0% to 100%.
+All numerals are equally wide, so a number stays where it is while it counts. With `places` it also takes at least that many places, and a loader holds its width from 0% to 100%. Without it, the number glides to its new place when it gains or loses one.
 
 ```tsx
 import { useEffect, useState } from 'react';
 import { LiquidBar, LiquidDigits } from 'liquid-metal-kit';
 
-// The number and a bar together, counting by themselves. `places` holds the width from 0% to 100%.
+// The number and a bar together, counting by themselves. `places` holds the width from 0% to 100%, and the number ends where the bar does.
 export default function Loading() {
   const [done, setDone] = useState(0);
   useEffect(() => {
@@ -74,7 +112,7 @@ export default function Loading() {
   }, []);
   return (
     <div className="col" style={{ width: 'min(300px, 100%)', gap: 16 }}>
-      <LiquidDigits value={done} format={{ style: 'percent' }} places={4} size={48} />
+      <LiquidDigits value={done} format={{ style: 'percent' }} places={4} size={48} style={{ alignSelf: 'flex-end' }} />
       <LiquidBar label="Loading" value={done} />
     </div>
   );
@@ -195,6 +233,7 @@ export default function Clock() {
 | `locales` | `Intl.LocalesArgument` | `'en-US'` | Language the number is written in. |
 | `size` | `number` | `72` | Height of the numerals, CSS px. |
 | `places` | `number` | `0` | Fewest places it takes up. A loader with 4 keeps its width from 0% to 100%. |
+| `change` | `'pour' \| 'bead' \| 'whirl' \| 'melt' \| 'burst' \| 'spikes'` | `'pour'` | How one number becomes the next. |
 | `font` | `string` |  | Numerals from a font of yours, as in CSS and without a size, such as `900 ui-rounded`. Left out, it draws its own round ones. |
 | `flowing` | `boolean` | `true` | Whether the metal flows or rests. |
 | `material` | `'silver' \| 'graphite' \| 'chromatic' \| 'gold' \| LiquidMaterial` |  | A metal of its own, in place of the one from the surrounding `LiquidTheme`. |

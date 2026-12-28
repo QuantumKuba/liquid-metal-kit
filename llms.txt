@@ -57,7 +57,7 @@
 - [Progress bar](https://quantumkuba.github.io/liquid-metal-kit/docs/bar.md): Linear progress. A jump throws a droplet ahead, and the bar catches up with it.
 - [Loader](https://quantumkuba.github.io/liquid-metal-kit/docs/loader.md): Waiting with no number to show. Metal that keeps running, joining and parting.
 - [Vessel](https://quantumkuba.github.io/liquid-metal-kit/docs/vessel.md): Progress as a level. Metal rises in a vessel and slops as it comes. The number can ride on its surface.
-- [Digits](https://quantumkuba.github.io/liquid-metal-kit/docs/digits.md): A number in one piece of metal, with smooth round numerals. When it changes, the new number is poured down through the old one.
+- [Digits](https://quantumkuba.github.io/liquid-metal-kit/docs/digits.md): A number in one piece of metal, with smooth round numerals. When it changes, its metal becomes the new number, in one of six ways.
 - [Voice orb](https://quantumkuba.github.io/liquid-metal-kit/docs/orb.md): A voice for an assistant. A drop of metal that rests, listens, thinks and speaks, and moves with the sound.
 - [Badge](https://quantumkuba.github.io/liquid-metal-kit/docs/badge.md): A small label in metal. Longer news can run through it.
 - [Counter](https://quantumkuba.github.io/liquid-metal-kit/docs/counter.md): A number whose digits roll to their new value.
