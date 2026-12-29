@@ -41,13 +41,14 @@ if (!existsSync('package.json')) fail('No package.json here. Run this in the roo
 
 const target = resolve(folder ?? (existsSync('src') ? 'src/liquid-metal' : 'liquid-metal'));
 const shown = relative(process.cwd(), target) || '.';
-const parts = ['liquid', 'engine/shaders.ts', 'index.ts', 'LICENSE', 'LICENSE-MIT', 'NOTICE'];
+const parts = ['liquid', 'engine/shaders.ts', 'index.ts', 'styles.css', 'LICENSE', 'LICENSE-MIT', 'NOTICE'];
 const taken = parts.filter((p) => existsSync(join(target, p)));
 if (taken.length && !force) {
   fail(`${shown} already has ${taken.join(', ')}. Nothing was copied.\nPick another folder, or add --force to write over them.`);
 }
 
 mkdirSync(join(target, 'engine'), { recursive: true });
+cpSync(join(root, 'dist/styles.css'), join(target, 'styles.css'));
 cpSync(join(root, 'src/liquid'), join(target, 'liquid'), { recursive: true });
 cpSync(join(root, 'src/engine/shaders.ts'), join(target, 'engine/shaders.ts'));
 for (const name of ['LICENSE', 'LICENSE-MIT', 'NOTICE']) cpSync(join(root, name), join(target, name));
@@ -60,6 +61,7 @@ Next:
   1. npm install ${shaders}
   2. import { LiquidButton } from './${shown.replace(/\\/g, '/').replace(/^src\//, '')}';
 
-In Next.js, put 'use client' at the top of the file that uses it.
+In Next.js, put 'use client' at the top of the file that uses it, and import its styles.css
+in the root layout, before your own CSS.
 Working with an AI agent? npx skills add QuantumKuba/liquid-metal-kit
 Keep LICENSE, LICENSE-MIT and NOTICE with the copy: they credit the people whose work it builds on.`);

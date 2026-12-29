@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import dts from 'vite-plugin-dts';
 import { resolve } from 'path';
+import { PAGE_CSS } from './src/liquid/parts';
 
 export default defineConfig({
   plugins: [
@@ -10,6 +11,10 @@ export default defineConfig({
       include: ['src'],
       rollupTypes: true,
     }),
+    {
+      name: 'styles-css',
+      generateBundle() { this.emitFile({ type: 'asset', fileName: 'styles.css', source: PAGE_CSS }); },
+    },
   ],
   build: {
     lib: {

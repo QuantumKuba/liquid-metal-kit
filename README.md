@@ -73,7 +73,7 @@ export function Save() {
 }
 ```
 
-A bead of metal runs round the button until `save()` settles. The toast then ripples the whole page as it arrives. There is no stylesheet to import.
+A bead of metal runs round the button until `save()` settles. The toast then ripples the whole page as it arrives. There is no stylesheet to import, unless you [render on a server](#good-to-know).
 
 ## Components
 
@@ -217,6 +217,7 @@ The page leans in, then a crest of metal crosses the screen, bending and blurrin
 - `useLiquidSurface` exposes the engine for your own shapes. The logo at the top is three bodies on springs: [site/Logo.tsx](site/Logo.tsx).
 - `setLiquidConfig({ maxFlowing: 2 })` keeps at most two surfaces flowing at once.
 - In Next.js the package can be imported from a server component. Copied source needs `'use client'` in the file that uses it.
+- Rendering on a server, as Next.js does? Import `liquid-metal-kit/styles.css` in the root layout, before your own CSS, so that parts are styled before JavaScript runs.
 - Tested in Chrome. Safari and Firefox have not been checked yet, so please [report what you find](https://github.com/QuantumKuba/liquid-metal-kit/issues).
 
 ## Work on it

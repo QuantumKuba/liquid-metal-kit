@@ -11,7 +11,7 @@ Every part in this kit is a small body of metal with weight. Press a button and 
 
 The kit draws with WebGL2. All parts share one drawing context, however many you put on a page, and a part that has come to rest asks for no frames at all. Under each surface is ordinary HTML: a real button, a real input, a real dialog. That is what a keyboard and a screen reader meet.
 
-There is no stylesheet to import and no provider to set up. React is the only thing it needs.
+There is no provider to set up, and no stylesheet to import unless you [render on a server](installation#with-next-js). React is the only thing it needs.
 
 ## Browser support
 
