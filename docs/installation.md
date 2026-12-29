@@ -50,6 +50,14 @@ export function Save({ save }: { save: () => Promise<void> }) {
 
 `LiquidToaster` stands once in the whole app, near the root.
 
+## On phones
+
+Metal reaches a little past its own box. Near the edge of the screen that can make the page wider than the screen, and a phone then zooms out to fit it. One rule in your CSS prevents this.
+
+```css
+html, body { overflow-x: clip; }
+```
+
 ## With Next.js
 
 The package can be imported from a server component. State and handlers still need a client component, so a file with an `onClick` starts with `'use client'`. Copied source always needs `'use client'` in the file that imports it.

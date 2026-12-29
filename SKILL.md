@@ -219,7 +219,7 @@ All take `material`, and `className` and `style` unless noted. Defaults are in b
 <LiquidSwitch label="Autosave" checked={on} onChange={setOn} />
 ```
 
-`label` required and not shown, so add visible text beside it. `size` is the height [26].
+`label` required and not shown, so add visible text beside it. `size` is the height [26]. `variant` `'drop'` [default, a knob that stretches as it crosses] or `'bead'` [loose metal in a metal rim: it pours across, splashes against the far end and wobbles to rest; best from `size` 32 up].
 
 ### LiquidSlider
 
@@ -383,7 +383,7 @@ Progress as a level of metal that rises and slops. `showValue` [false] puts the 
 <LiquidDigits value={done / total} format={{ style: 'percent' }} places={4} size={64} />
 ```
 
-A number in one piece of metal, with smooth round numerals. All numerals are equally wide, so it stands still while it counts. `change` [pour] is how one number becomes the next: `pour`, `bead` and `whirl` are quiet enough for a loader; `melt`, `burst` and `spikes` are for a number that is an event, such as a final score. `format` is `Intl.NumberFormatOptions`, `locales`, `size` [72] is the height in px, `places` keeps that many places so the width holds still (4 for a percentage), `font` takes the numerals from a font of yours (such as `900 ui-rounded`) in place of the kit's own, `flowing`. It takes any `material`, the effects included.
+A number in one piece of metal, with smooth round numerals. All numerals are equally wide, so it stands still while it counts. `change` [pour] is how one number becomes the next: `pour`, `bead` and `whirl` are quiet enough for a loader; `melt`, `burst` and `spikes` are for a number that is an event, such as a final score. `format` is `Intl.NumberFormatOptions`, `locales`, `size` [72] is the height in px (drawn smaller where the whole number has no room), `places` keeps that many places so the width holds still (4 for a percentage), `font` takes the numerals from a font of yours (such as `900 ui-rounded`) in place of the kit's own, `flowing`. It takes any `material`, the effects included.
 
 ### LiquidOrb
 
@@ -424,7 +424,7 @@ Wraps anything that is pressed: a press throws drops out from under the finger. 
 <LiquidTrail style={{ height: 240 }} />
 ```
 
-A drop that follows the pointer across its box with a tail of beads. It may hold children. `count` [7], `size` [26 px]. It needs a height.
+A drop that follows the pointer across its box with a tail of beads. It may hold children. `count` [7], `size` [26 px]. It needs a height. A finger in the box moves the drop and not the page: give a box that fills a phone screen `style={{ touchAction: 'pan-y' }}`.
 
 ### LiquidMagnet
 
@@ -432,7 +432,7 @@ A drop that follows the pointer across its box with a tail of beads. It may hold
 <LiquidMagnet><LiquidButton onClick={share}>Share</LiquidButton></LiquidMagnet>
 ```
 
-What it holds leans towards the pointer as it comes near. `reach` [80 px], `pull` [14 px], `pole` `'pull' | 'push'`, `disabled`. No WebGL involved: it works on any element.
+What it holds leans towards the pointer as it comes near, or towards a finger held on or beside it. `reach` [80 px], `pull` [14 px], `pole` `'pull' | 'push'`, `disabled`. No WebGL involved: it works on any element.
 
 ### LiquidFerrofluid
 
@@ -505,6 +505,10 @@ export function nudge(x: number, y: number) {
 ```
 
 Add `wave: 'sweep'`, or any other wave of `LiquidWave`, to turn the page with that wave instead of the plain flood. `flood={{ change, wave: 'sweep' }}` on `LiquidActionButton` and `LiquidSlideToConfirm` does the same.
+
+`prepareFlood({ wave, material })` builds what a turn draws with, so the first one starts at once on a phone. Call it about a second after the page has settled, with the same `wave` and `material`.
+
+On phones, put `overflow-x: clip` on both `html` and `body`. Metal reaches past its box, and a page wider than the screen is zoomed out.
 
 `change` always runs exactly once, also where nothing can play. `from` is an element, a point or a side [top]. `work` is waited for first. `material`, `duration`.
 

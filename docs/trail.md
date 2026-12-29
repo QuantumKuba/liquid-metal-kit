@@ -42,7 +42,7 @@ import { LiquidTrail } from 'liquid-metal-kit';
 
 The leading drop keeps up with the pointer. Each bead behind runs after the one in front of it, a little slower and a little smaller, so quick moves draw a long tail and slow ones keep it short. When the pointer leaves, the beads catch up and rest as one drop where it left.
 
-It needs a height.
+It needs a height. A finger inside the box moves the drop and not the page. If the box fills most of a phone screen, give it `style={{ touchAction: 'pan-y' }}`, so that a swipe up or down still scrolls.
 
 ## Tails
 

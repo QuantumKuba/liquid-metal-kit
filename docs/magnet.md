@@ -43,6 +43,8 @@ import { LiquidMagnet, LiquidButton } from 'liquid-metal-kit';
 
 The pull begins `reach` pixels from the edge and is strongest at the edge itself. The element moves at most `pull` pixels, on a spring, so it overshoots a little and settles. With `pole="push"` it backs away instead.
 
+On a touch screen it answers a finger held on it or beside it, within the same `reach`. A finger that sets off sideways or slowly moves the magnet, and a flick up or down still scrolls the page.
+
 It moves a wrapper and not the element's box, so nothing around it shifts. It uses no WebGL and works on any element.
 
 ## How far and how hard
@@ -104,4 +106,4 @@ export default function Dock() {
 ## Accessibility
 
 - It never moves under the keyboard: focus and Tab leave it still.
-- Touch screens and reduced motion turn it off.
+- Reduced motion turns it off.

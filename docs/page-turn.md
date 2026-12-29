@@ -80,6 +80,19 @@ await floodPage({ wave: 'sweep', change: () => flushSync(show) });
 | `material` | `'silver'` | The metal. |
 | `duration` | `1500` | Milliseconds for the crossing. Each wave has its own usual length. |
 
+## A quick first turn
+
+The first turn of a visit has to build what it draws with, and on a phone that can hold it up for a moment. `prepareFlood` does it ahead of time. Call it once the page has settled, with the `wave` and the `material` the turn will have.
+
+```tsx
+import { prepareFlood } from 'liquid-metal-kit';
+
+useEffect(() => {
+  const later = setTimeout(() => prepareFlood({ wave: 'sweep' }), 1200);
+  return () => clearTimeout(later);
+}, []);
+```
+
 ## Bending without turning
 
 `ripplePage` sends a crest over the page and changes nothing. It is what a [Toast](https://quantumkuba.github.io/liquid-metal-kit/docs/toast.md) does as it arrives.

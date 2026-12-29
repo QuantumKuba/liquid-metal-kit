@@ -97,7 +97,9 @@ The first three are quiet enough for a loader. Keep the other three for a number
 
 ## Keeping its width
 
-All numerals are equally wide, so a number stays where it is while it counts. With `places` it also takes at least that many places, and a loader holds its width from 0% to 100%. Without it, the number glides to its new place when it gains or loses one.
+All numerals are equally wide, so a number stays where it is while it counts. With `places` it also takes at least that many places, and a loader holds its width from 0% to 100%. Without it, the box glides to its new width when the number gains or loses one, and whatever stands beside it moves along.
+
+Where there is no room for the whole number at its `size`, such as on a phone, it is drawn smaller and never cut off.
 
 ```tsx
 import { useEffect, useState } from 'react';
@@ -215,9 +217,9 @@ export default function Clock() {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 14 }} role="timer" aria-label="The time">
       <LiquidDigits value={now?.getHours() ?? 0} format={two} size={72} />
-      <b style={{ fontSize: 44, lineHeight: 1, color: 'var(--soft)' }} aria-hidden="true">:</b>
+      <b style={{ flex: 'none', fontSize: 44, lineHeight: 1, color: 'var(--soft)' }} aria-hidden="true">:</b>
       <LiquidDigits value={now?.getMinutes() ?? 0} format={two} size={72} />
-      <b style={{ fontSize: 44, lineHeight: 1, color: 'var(--soft)' }} aria-hidden="true">:</b>
+      <b style={{ flex: 'none', fontSize: 44, lineHeight: 1, color: 'var(--soft)' }} aria-hidden="true">:</b>
       <LiquidDigits value={now?.getSeconds() ?? 0} format={two} size={72} material="gold" />
     </div>
   );
@@ -231,7 +233,7 @@ export default function Clock() {
 | `value` (required) | `number` |  | The current value. |
 | `format` | `Intl.NumberFormatOptions` |  | How the number is written, as options of `Intl.NumberFormat`. |
 | `locales` | `Intl.LocalesArgument` | `'en-US'` | Language the number is written in. |
-| `size` | `number` | `72` | Height of the numerals, CSS px. |
+| `size` | `number` | `72` | Height of the numerals, CSS px. Where there is no room for the whole number it is drawn smaller. |
 | `places` | `number` | `0` | Fewest places it takes up. A loader with 4 keeps its width from 0% to 100%. |
 | `change` | `'pour' \| 'bead' \| 'whirl' \| 'melt' \| 'burst' \| 'spikes'` | `'pour'` | How one number becomes the next. |
 | `font` | `string` |  | Numerals from a font of yours, as in CSS and without a size, such as `900 ui-rounded`. Left out, it draws its own round ones. |

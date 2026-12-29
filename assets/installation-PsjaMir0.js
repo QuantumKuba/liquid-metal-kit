@@ -36,8 +36,9 @@ export function Save({ save }: { save: () => Promise<void> }) {
 <span class="line"><span style="color:var(--code-foreground)">    &#x3C;/></span></span>
 <span class="line"><span style="color:var(--code-foreground)">  );</span></span>
 <span class="line"><span style="color:var(--code-foreground)">}</span></span></code></pre>`,file:"save.tsx"},{kind:"html",html:`<p><code>LiquidToaster</code> stands once in the whole app, near the root.</p>
-<h2 id="with-next-js">With Next.js</h2><p>The package can be imported from a server component. State and handlers still need a client component, so a file with an <code>onClick</code> starts with <code>&#39;use client&#39;</code>. Copied source always needs <code>&#39;use client&#39;</code> in the file that imports it.</p>
-`}],toc:[{id:"as-a-package",text:"As a package"},{id:"install",text:"Install"},{id:"as-source",text:"As source"},{id:"your-first-part",text:"Your first part"},{id:"with-next-js",text:"With Next.js"}],markdown:`# Installation
+<h2 id="on-phones">On phones</h2><p>Metal reaches a little past its own box. Near the edge of the screen that can make the page wider than the screen, and a phone then zooms out to fit it. One rule in your CSS prevents this.</p>
+`},{kind:"code",raw:"html, body { overflow-x: clip; }",html:'<pre class="shiki kit"><code><span class="line"><span style="color:var(--code-token-string-expression)">html</span><span style="color:var(--code-token-punctuation)">,</span><span style="color:var(--code-token-string-expression)"> body</span><span style="color:var(--code-foreground)"> { </span><span style="color:var(--code-token-constant)">overflow-x</span><span style="color:var(--code-token-keyword)">:</span><span style="color:var(--code-token-constant)"> clip</span><span style="color:var(--code-foreground)">; }</span></span></code></pre>',file:""},{kind:"html",html:`<h2 id="with-next-js">With Next.js</h2><p>The package can be imported from a server component. State and handlers still need a client component, so a file with an <code>onClick</code> starts with <code>&#39;use client&#39;</code>. Copied source always needs <code>&#39;use client&#39;</code> in the file that imports it.</p>
+`}],toc:[{id:"as-a-package",text:"As a package"},{id:"install",text:"Install"},{id:"as-source",text:"As source"},{id:"your-first-part",text:"Your first part"},{id:"on-phones",text:"On phones"},{id:"with-next-js",text:"With Next.js"}],markdown:`# Installation
 
 Add the package, or copy the source into your project and make it yours.
 
@@ -88,6 +89,14 @@ export function Save({ save }: { save: () => Promise<void> }) {
 \`\`\`
 
 \`LiquidToaster\` stands once in the whole app, near the root.
+
+## On phones
+
+Metal reaches a little past its own box. Near the edge of the screen that can make the page wider than the screen, and a phone then zooms out to fit it. One rule in your CSS prevents this.
+
+\`\`\`css
+html, body { overflow-x: clip; }
+\`\`\`
 
 ## With Next.js
 

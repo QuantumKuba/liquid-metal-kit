@@ -75,4 +75,4 @@ The surface swells after a pointer that crosses it, harder when it moves faster,
 ## Accessibility
 
 - With \`label\` it is an image with that name. Without it, it counts as decoration.
-`,source:"https://github.com/QuantumKuba/liquid-metal-kit/blob/main/src/liquid/components.tsx#L361"};export{e as default};
+`,source:"https://github.com/QuantumKuba/liquid-metal-kit/blob/main/src/liquid/components.tsx#L391"};export{e as default};

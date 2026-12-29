@@ -177,4 +177,4 @@ export default function Kinds() {
 
 - It is decoration and hidden from screen readers.
 - With reduced motion it is a still drop until a magnet comes, and then shows the spikes without the shiver.
-`,source:"https://github.com/QuantumKuba/liquid-metal-kit/blob/main/src/liquid/magnet.tsx#L72"};export{o as default};
+`,source:"https://github.com/QuantumKuba/liquid-metal-kit/blob/main/src/liquid/magnet.tsx#L113"};export{o as default};

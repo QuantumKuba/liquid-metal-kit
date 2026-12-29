@@ -19,7 +19,7 @@ export default function Follow() {
 <LiquidTrail style={{ height: 240 }} />`,html:`<pre class="shiki kit"><code><span class="line"><span style="color:var(--code-token-keyword)">import</span><span style="color:var(--code-foreground)"> { LiquidTrail } </span><span style="color:var(--code-token-keyword)">from</span><span style="color:var(--code-token-string-expression)"> 'liquid-metal-kit'</span><span style="color:var(--code-foreground)">;</span></span>
 <span class="line"></span>
 <span class="line"><span style="color:var(--code-foreground)">&#x3C;</span><span style="color:var(--code-token-constant)">LiquidTrail</span><span style="color:var(--code-token-function)"> style</span><span style="color:var(--code-token-keyword)">=</span><span style="color:var(--code-foreground)">{{ height</span><span style="color:var(--code-token-keyword)">:</span><span style="color:var(--code-token-constant)"> 240</span><span style="color:var(--code-foreground)"> }} /></span></span></code></pre>`,file:"trail.tsx"},{kind:"html",html:`<h2 id="motion">Motion</h2><p>The leading drop keeps up with the pointer. Each bead behind runs after the one in front of it, a little slower and a little smaller, so quick moves draw a long tail and slow ones keep it short. When the pointer leaves, the beads catch up and rest as one drop where it left.</p>
-<p>It needs a height.</p>
+<p>It needs a height. A finger inside the box moves the drop and not the page. If the box fills most of a phone screen, give it <code>style={{ touchAction: &#39;pan-y&#39; }}</code>, so that a swipe up or down still scrolls.</p>
 <h2 id="tails">Tails</h2><p><code>count</code> is how many beads, <code>size</code> the width of the first.</p>
 `},{kind:"preview",name:"trail-sizes",raw:`import { LiquidTrail } from 'liquid-metal-kit';
 
@@ -89,7 +89,7 @@ import { LiquidTrail } from 'liquid-metal-kit';
 
 The leading drop keeps up with the pointer. Each bead behind runs after the one in front of it, a little slower and a little smaller, so quick moves draw a long tail and slow ones keep it short. When the pointer leaves, the beads catch up and rest as one drop where it left.
 
-It needs a height.
+It needs a height. A finger inside the box moves the drop and not the page. If the box fills most of a phone screen, give it \`style={{ touchAction: 'pan-y' }}\`, so that a swipe up or down still scrolls.
 
 ## Tails
 

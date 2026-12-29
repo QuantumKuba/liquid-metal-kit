@@ -21,6 +21,7 @@ export default function Near() {
 <LiquidMagnet><LiquidButton onClick={share}>Share</LiquidButton></LiquidMagnet>`,html:`<pre class="shiki kit"><code><span class="line"><span style="color:var(--code-token-keyword)">import</span><span style="color:var(--code-foreground)"> { LiquidMagnet</span><span style="color:var(--code-token-punctuation)">,</span><span style="color:var(--code-foreground)"> LiquidButton } </span><span style="color:var(--code-token-keyword)">from</span><span style="color:var(--code-token-string-expression)"> 'liquid-metal-kit'</span><span style="color:var(--code-foreground)">;</span></span>
 <span class="line"></span>
 <span class="line"><span style="color:var(--code-foreground)">&#x3C;</span><span style="color:var(--code-token-constant)">LiquidMagnet</span><span style="color:var(--code-foreground)">>&#x3C;</span><span style="color:var(--code-token-constant)">LiquidButton</span><span style="color:var(--code-token-function)"> onClick</span><span style="color:var(--code-token-keyword)">=</span><span style="color:var(--code-foreground)">{share}>Share&#x3C;/</span><span style="color:var(--code-token-constant)">LiquidButton</span><span style="color:var(--code-foreground)">>&#x3C;/</span><span style="color:var(--code-token-constant)">LiquidMagnet</span><span style="color:var(--code-foreground)">></span></span></code></pre>`,file:"magnet.tsx"},{kind:"html",html:`<h2 id="motion">Motion</h2><p>The pull begins <code>reach</code> pixels from the edge and is strongest at the edge itself. The element moves at most <code>pull</code> pixels, on a spring, so it overshoots a little and settles. With <code>pole=&quot;push&quot;</code> it backs away instead.</p>
+<p>On a touch screen it answers a finger held on it or beside it, within the same <code>reach</code>. A finger that sets off sideways or slowly moves the magnet, and a flick up or down still scrolls the page.</p>
 <p>It moves a wrapper and not the element&#39;s box, so nothing around it shifts. It uses no WebGL and works on any element.</p>
 <h2 id="how-far-and-how-hard">How far and how hard</h2>`},{kind:"preview",name:"magnet-strength",raw:`import { LiquidMagnet, LiquidMark } from 'liquid-metal-kit';
 
@@ -88,7 +89,7 @@ export default function Dock() {
 <span class="line"><span style="color:var(--code-foreground)">  );</span></span>
 <span class="line"><span style="color:var(--code-foreground)">}</span></span></code></pre>`,file:"magnet-dock.tsx"},{kind:"html",html:'<h2 id="props">Props</h2>'},{kind:"props",of:"LiquidMagnet",table:{props:[{name:"children",type:"ReactNode",required:!0,fallback:"",text:"What it holds."},{name:"reach",type:"number",required:!1,fallback:"80",text:"How far from its edge it starts to feel the pointer, CSS px."},{name:"pull",type:"number",required:!1,fallback:"14",text:"The most it moves, CSS px."},{name:"pole",type:"'pull' | 'push'",required:!1,fallback:"'pull'",text:"`pull` leans towards the pointer, `push` shies away from it."},{name:"disabled",type:"boolean",required:!1,fallback:"",text:"Turns it off."}],rest:"span"}},{kind:"html",html:`<h2 id="accessibility">Accessibility</h2><ul>
 <li>It never moves under the keyboard: focus and Tab leave it still.</li>
-<li>Touch screens and reduced motion turn it off.</li>
+<li>Reduced motion turns it off.</li>
 </ul>
 `}],toc:[{id:"when-to-use-it",text:"When to use it"},{id:"install",text:"Install"},{id:"usage",text:"Usage"},{id:"motion",text:"Motion"},{id:"how-far-and-how-hard",text:"How far and how hard"},{id:"a-row-of-them",text:"A row of them"},{id:"props",text:"Props"},{id:"accessibility",text:"Accessibility"}],markdown:`# Magnet
 
@@ -134,6 +135,8 @@ import { LiquidMagnet, LiquidButton } from 'liquid-metal-kit';
 ## Motion
 
 The pull begins \`reach\` pixels from the edge and is strongest at the edge itself. The element moves at most \`pull\` pixels, on a spring, so it overshoots a little and settles. With \`pole="push"\` it backs away instead.
+
+On a touch screen it answers a finger held on it or beside it, within the same \`reach\`. A finger that sets off sideways or slowly moves the magnet, and a flick up or down still scrolls the page.
 
 It moves a wrapper and not the element's box, so nothing around it shifts. It uses no WebGL and works on any element.
 
@@ -196,5 +199,5 @@ export default function Dock() {
 ## Accessibility
 
 - It never moves under the keyboard: focus and Tab leave it still.
-- Touch screens and reduced motion turn it off.
+- Reduced motion turns it off.
 `,source:"https://github.com/QuantumKuba/liquid-metal-kit/blob/main/src/liquid/magnet.tsx#L23"};export{o as default};

@@ -144,4 +144,4 @@ It needs a height.
 ## Accessibility
 
 - The drops are decoration and hidden from screen readers. Say in words what is being waited for.
-`,source:"https://github.com/QuantumKuba/liquid-metal-kit/blob/main/src/liquid/components.tsx#L263"};export{o as default};
+`,source:"https://github.com/QuantumKuba/liquid-metal-kit/blob/main/src/liquid/components.tsx#L293"};export{o as default};
