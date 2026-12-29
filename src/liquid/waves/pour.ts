@@ -76,6 +76,8 @@ float metal(vec2 p){
 
   lip += u_width*gather*smoothstep(-1., -.2, a/u_width);
   // The sheet: a fat lip at the hem, thinning behind it until the streaks tear it open.
+  if (lip < -3.*T) return drip;
+  if (lip > 4.*u_width) return -99.;
   float streak = snoise(grain(p, 74.*U, 150.*U, u_front*.6));
   float fine = snoise(grain(p, 56.*U, 700.*U, u_front*.7) + 9.);
   // In the middle of a ring the streaks crowd together, so they start further out.

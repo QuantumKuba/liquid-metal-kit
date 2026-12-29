@@ -11,15 +11,15 @@
  * A page cannot be read by WebGL, so what bends is a picture of it, shown only
  * where it differs from the live page.
  */
-import { compileShader, linkProgram } from '../engine/shaders';
+import { checkProgram, startProgram } from '../engine/shaders';
 import { drawDom } from './dom-snapshot';
 import { GLSL_LOOKS, lookOf, setLook, withLook } from './effects/looks';
 import { resolveMaterial, type LiquidMaterial, type LiquidMaterialName } from './materials';
 import { GLSL_CHROME, GLSL_NOISE, LIQUID_VERT } from './shader';
 import { forgetFills } from './parts';
-import { prefersReducedMotion, renderLiquidNow } from './surface';
+import { holdLiquid, prefersReducedMotion, renderLiquidNow } from './surface';
 import { LIQUID_WAVES, type LiquidWaveName } from './waves';
-import { WavePicture, type WaveKind } from './waves/core';
+import { prepareWave, WavePicture, type WaveKind } from './waves/core';
 
 const FRAG = `#version 300 es
 precision highp float;
@@ -73,8 +73,8 @@ void main(){
   // A turn hides the seam between the two pages under its own picture.
   if (u_turn) shown = max(shown, smoothstep(2.4, 1.6, abs(u)));
   if (u_cover && s > 0.) shown = 1.;
-  float h = u_ring > .001 && abs(u) < 3.5 ? metal(p) : -1.;
-  if (shown <= 0. && h <= -1.) { fragColor = vec4(0.); return; }
+  float h = u_ring > .001 && abs(u) < 3.5 ? metal(p) : -9.;
+  if (shown <= 0. && h <= -1.5) { fragColor = vec4(0.); return; }
 
   vec3 c = vec3(0.);
   if (shown > 0.) {
@@ -92,7 +92,8 @@ void main(){
   vec4 o = vec4(c*shown, shown);
 
   float a = smoothstep(0., 1.4, h) * smoothstep(0., .12, u_ring);
-  if (a > 0.) {
+  // A little past the edge of the metal: fwidth below needs neighbours that come this way too, or the edge gets stray pixels.
+  if (h > -1.5) {
     float e = 1.;
     vec2 n = -vec2(metal(p + vec2(e, 0.)) - h, metal(p + vec2(0., e)) - h) / e;
     float l = length(n);
@@ -117,6 +118,8 @@ void main(){
 interface Stage {
   canvas: HTMLCanvasElement;
   gl: WebGL2RenderingContext;
+  /** Starts to build the program for a look, without waiting for it. */
+  build: (look: number) => { program: WebGLProgram; u: ReturnType<Stage['use']>; checked: boolean };
   use: (look: number) => (name: string) => WebGLUniformLocation | null;
   textures: [WebGLTexture | null, WebGLTexture | null];
 }
@@ -133,31 +136,35 @@ function getStage(): Stage | null {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    const made = new Map<number, { program: WebGLProgram; u: ReturnType<Stage['use']> }>();
-    const use: Stage['use'] = (look) => {
+    const made = new Map<number, ReturnType<Stage['build']>>();
+    const build: Stage['build'] = (look) => {
       let known = made.get(look);
       if (!known) {
-        const program = linkProgram(gl, compileShader(gl, gl.VERTEX_SHADER, LIQUID_VERT), compileShader(gl, gl.FRAGMENT_SHADER, withLook(FRAG, look)));
+        const program = startProgram(gl, LIQUID_VERT, withLook(FRAG, look));
         const at = new Map<string, WebGLUniformLocation | null>();
-        known = { program, u: (name) => {
+        known = { program, checked: false, u: (name) => {
           if (!at.has(name)) at.set(name, gl.getUniformLocation(program, name));
           return at.get(name) ?? null;
         } };
         made.set(look, known);
       }
+      return known;
+    };
+    const use: Stage['use'] = (look) => {
+      const known = build(look);
+      if (!known.checked) checkProgram(gl, known.program);
+      known.checked = true;
       // biome-ignore lint/correctness/useHookAtTopLevel: WebGL method, not a React hook
       gl.useProgram(known.program);
       gl.uniform1i(known.u('u_old'), 0);
       gl.uniform1i(known.u('u_new'), 1);
       return known.u;
     };
-    use(0);
     canvas.setAttribute('aria-hidden', 'true');
     canvas.setAttribute('data-liquid-skip', '');
-    canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483000;pointer-events:none;view-transition-name:liquid-flood';
     // A lost context is not worth restoring for an ornament: the next call starts afresh.
     canvas.addEventListener('webglcontextlost', () => { active?.end(); stage = undefined; });
-    stage = { canvas, gl, use, textures: [gl.createTexture(), gl.createTexture()] };
+    stage = { canvas, gl, build, use, textures: [gl.createTexture(), gl.createTexture()] };
   } catch (e) {
     console.warn('[liquid] page effect unavailable', e);
   }
@@ -173,6 +180,8 @@ function backgroundOf(el: Element | null): string {
 }
 
 type Point = { x: number; y: number };
+/** In px, not vh: on a phone 100vh reaches under the address bar, and the picture would be stretched to it. */
+const sheet = (w: number, h: number) => `position:fixed;left:0;top:0;width:${w}px;height:${h}px;z-index:2147483000;pointer-events:none;view-transition-name:liquid-flood`;
 const ease = (t: number) => t * t * (3 - 2 * t);
 const clamp01 = (t: number) => Math.max(0, Math.min(1, t));
 
@@ -185,6 +194,8 @@ class Run {
   /** Large screens are drawn a little coarser; what shows is blurred anyway. */
   private readonly dpr = Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(3.2e6 / (innerWidth * innerHeight))));
   private waiting: (() => void) | null = null;
+  private late: 0 | 1 | undefined;
+  private shots = 0;
 
   private readonly s: Stage;
   readonly at: Point;
@@ -204,7 +215,8 @@ class Run {
     this.skip = skip;
     s.canvas.width = Math.round(this.w * this.dpr);
     s.canvas.height = Math.round(this.h * this.dpr);
-    addEventListener('resize', this.end);
+    s.canvas.style.cssText = sheet(this.w, this.h);
+    addEventListener('resize', this.resized);
     document.addEventListener('visibilitychange', this.end);
     if (!this.skip) return;
     addEventListener('scroll', this.end, { capture: true, passive: true });
@@ -223,8 +235,9 @@ class Run {
     ctx.scale(c.width / this.w, c.height / this.h);
     ctx.fillStyle = backgroundOf(document.body);
     ctx.fillRect(0, 0, this.w, this.h);
-    const region = { left: 0, top: 0, right: this.w, bottom: this.h };
-    drawDom(ctx, document.body, { origin: region, region, skip: (el) => el.hasAttribute('data-liquid-skip') || !!this.skip?.(el) });
+    const region = { left: 0, top: 0, right: this.w, bottom: this.h }, shot = ++this.shots;
+    this.late = undefined;
+    drawDom(ctx, document.body, { origin: region, region, onStale: () => { if (shot === this.shots) this.late = slot; }, skip: (el) => el.hasAttribute('data-liquid-skip') || !!this.skip?.(el) });
     gl.activeTexture(slot ? gl.TEXTURE1 : gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, textures[slot]);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
@@ -234,6 +247,8 @@ class Run {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
   draw(): void {
+    // An icon is left out the first time it is drawn, and loads a moment later. The crest is not in view yet, so there is time to take the picture again.
+    if (this.late !== undefined && this.front < 0) this.shoot(this.late);
     const { gl, use, canvas } = this.s, m = this.m, u = use(lookOf(m));
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(u('u_size'), this.w, this.h);
@@ -269,10 +284,12 @@ class Run {
       tick();
     });
   }
+  // A phone's address bar changes the height as it comes and goes. The picture still fits then.
+  private resized = (): void => { if (innerWidth !== this.w) this.end(); };
   end = (): void => {
     if (this.over) return;
     this.over = true;
-    removeEventListener('resize', this.end);
+    removeEventListener('resize', this.resized);
     removeEventListener('scroll', this.end, { capture: true });
     document.removeEventListener('visibilitychange', this.end);
     this.s.canvas.remove();
@@ -287,6 +304,7 @@ function begin(...a: [Point, Point, number, number, LiquidMaterial, ((el: Elemen
   if (typeof document === 'undefined' || document.hidden || prefersReducedMotion()) return null;
   const s = getStage();
   if (!s) return null;
+  try { s.use(lookOf(a[4])); } catch (e) { console.warn('[liquid] page effect unavailable', e); return null; }
   active?.end();
   const run = new Run(s, ...a);
   active = run;
@@ -341,13 +359,70 @@ export interface FloodPageOptions {
 
 const STYLE = `
 ::view-transition{pointer-events:none}
-::view-transition-group(root),::view-transition-new(root),::view-transition-group(liquid-flood),::view-transition-new(liquid-flood){animation:none}
-::view-transition-image-pair(root){isolation:auto}
-::view-transition-new(root),::view-transition-old(root){mix-blend-mode:normal}
-::view-transition-old(root){z-index:1;animation:liquid-hold 20s;mask:var(--liquid-cut);-webkit-mask:var(--liquid-cut)}
+::view-transition-group(root),::view-transition-new(root),::view-transition-group(liquid-flood),::view-transition-new(liquid-flood),::view-transition-group(liquid-top),::view-transition-new(liquid-top){animation:none}
+::view-transition-image-pair(root),::view-transition-image-pair(liquid-top){isolation:auto}
+::view-transition-new(root),::view-transition-old(root),::view-transition-new(liquid-top),::view-transition-old(liquid-top){mix-blend-mode:normal}
+::view-transition-old(root),::view-transition-old(liquid-top){z-index:1;animation:liquid-hold 20s}
+::view-transition-group(liquid-top){z-index:1}
 ::view-transition-group(liquid-flood){z-index:2}
 ::view-transition-old(liquid-flood){display:none}
 @keyframes liquid-hold{from{opacity:1}to{opacity:1}}`;
+
+/**
+ * What sticks to the top of a scrolled page. While a phone's address bar is out, Chrome
+ * photographs it too high with the page, out of sight, so it needs a picture of its own.
+ * Safari gets it right, and would lose the header of the new page that way.
+ */
+function stuckTop(): HTMLElement | null {
+  let el = scrollY > 0 && /Android.*Chrome\//.test(navigator.userAgent) ? document.elementFromPoint(innerWidth / 2, 1) : null;
+  while (el && getComputedStyle(el).position !== 'sticky') el = el.parentElement;
+  // One the page has named already has its own.
+  return el instanceof HTMLElement && getComputedStyle(el).getPropertyValue('view-transition-name') === 'none' ? el : null;
+}
+
+/** Turns the page with the browser's own pictures of it, the old one cut along the front. */
+function liveTurn(change: () => unknown, fresh: () => void) {
+  const root = document.documentElement, style = document.createElement('style'), pin = stuckTop(), was = pin?.getBoundingClientRect();
+  const name = (n: string) => pin?.style.setProperty('view-transition-name', n);
+  let held: Animation[] = [], cuts: Array<{ a: Animation; place: Keyframe }> = [];
+  style.textContent = STYLE;
+  document.head.appendChild(style);
+  name('liquid-top');
+  const vt = document.startViewTransition(async () => {
+    await change();
+    if (pin?.getBoundingClientRect().top !== was?.top) name('');
+    fresh();
+  });
+  vt.finished.catch(() => {});
+  vt.ready.catch(() => {});
+  /** Cuts on the pictures alone: a property of the root would restyle the whole page every frame. */
+  const hold = () => {
+    const animate = (part: string, frame: Keyframe | null) => { const a = root.animate(frame && [frame, frame], { pseudoElement: `::view-transition-${part}`, duration: 20000 }); held.push(a); return a; };
+    const cut = (part: string, x: number, y: number) => cuts.push({ a: animate(part, null), place: { maskPosition: `${x}px ${y}px`, maskSize: `${innerWidth}px ${innerHeight}px`, maskRepeat: 'no-repeat' } });
+    // On a phone the browser's pictures begin above the address bar, and the page below it. The metal's own tells how far.
+    const top = new DOMMatrix(getComputedStyle(root, '::view-transition-group(liquid-flood)').transform).f;
+    cut('old(root)', 0, top);
+    if (was) {
+      animate('group(liquid-top)', { transform: `translate(${was.left}px,${was.top + top}px)` });
+      cut('old(liquid-top)', -was.left, -was.top);
+    }
+    return true;
+  };
+  return {
+    /** Whether it plays. The browser may refuse to animate; the page has still turned. */
+    plays: vt.updateCallbackDone.then(() => vt.ready.then(hold, () => false)),
+    cut: (maskImage: string) => { for (const { a, place } of cuts) (a.effect as KeyframeEffect).setKeyframes([{ ...place, maskImage }, { ...place, maskImage }]); },
+    end: () => { vt.skipTransition(); for (const a of held) a.cancel(); style.remove(); name(''); },
+  };
+}
+
+/** The new page as it will be. In the middle of a turn a colour on its way would be photographed as it was, such as dark text on what is dark by now. */
+function finish(): void {
+  for (const a of document.getAnimations()) if (a instanceof CSSTransition) a.finish();
+  // The metal on the page has to match it before its picture is taken.
+  forgetFills();
+  renderLiquidNow();
+}
 
 const SIDES = { top: { x: 0, y: 1 }, bottom: { x: 0, y: -1 }, left: { x: 1, y: 0 }, right: { x: -1, y: 0 } } as const;
 
@@ -368,9 +443,10 @@ async function wavePage(kind: WaveKind, { change, work, from, material, duration
   }
   if (!canvas || !picture) { await work; await change(); return; }
 
-  const p = picture, root = document.documentElement, style = document.createElement('style');
-  let over = false, frame = 0, vt: ViewTransition | undefined, waiting: (() => void) | null = null;
+  const p = picture;
+  let over = false, waited = false, live: ReturnType<typeof liveTurn> | undefined, frame = 0, waiting: (() => void) | null = null;
   const end = () => { over = true; waiting?.(); };
+  const resized = () => { if (innerWidth !== p.setup.width) end(); };
   const mine = { turn: true, end };
   const shoot = (slot: 0 | 1) => p.shoot(slot, document.body, undefined, { left: 0, top: 0 });
   /** Runs on to `to`, or for as long as `held` says so. */
@@ -380,20 +456,22 @@ async function wavePage(kind: WaveKind, { change, work, from, material, duration
     const tick = (now: number) => {
       if (last) p.k = Math.min(to, p.k + Math.min(50, now - last) / duration);
       last = now;
-      if (vt) root.style.setProperty('--liquid-cut', p.cut);
+      live?.cut(p.cut);
       p.draw();
+      // By now the front is out of the page, and what it left behind may move again.
+      if (!kind.whole && p.k > 0.8) holdLiquid(false);
       if (over || (p.k >= to && !held?.())) waiting?.(); else frame = requestAnimationFrame(tick);
     };
     if (over) waiting(); else frame = requestAnimationFrame(tick);
   });
   active?.end();
   active = mine;
-  addEventListener('resize', end);
+  addEventListener('resize', resized);
   document.addEventListener('visibilitychange', end);
   try {
     canvas.setAttribute('aria-hidden', 'true');
     canvas.setAttribute('data-liquid-skip', '');
-    canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483000;pointer-events:none;view-transition-name:liquid-flood';
+    canvas.style.cssText = sheet(p.setup.width, p.setup.height);
     shoot(0);
     p.draw();
     document.body.appendChild(canvas);
@@ -401,21 +479,15 @@ async function wavePage(kind: WaveKind, { change, work, from, material, duration
     const settled = work?.finally(() => { pending = false; });
     settled?.catch(() => {});
     // The page leans in, and stays so for as long as the work takes.
-    await play(0.045, () => pending);
+    await play(0.045, () => pending && (waited = true));
     await settled;
     if (over) { await change(); return; }
-    shoot(0); // it may have changed while it waited
-    const fresh = () => { forgetFills(); renderLiquidNow(); shoot(1); };
+    if (waited) shoot(0); // it may have changed while it waited
+    const fresh = () => { finish(); shoot(1); };
+    holdLiquid(true);
     if (typeof document.startViewTransition === 'function') {
-      style.textContent = STYLE;
-      document.head.appendChild(style);
-      root.style.setProperty('--liquid-cut', p.cut);
-      vt = document.startViewTransition(async () => { await change(); fresh(); });
-      // The browser may refuse to animate; the page has still turned.
-      vt.finished.catch(() => {});
-      vt.ready.catch(() => {});
-      await vt.updateCallbackDone;
-      await vt.ready.catch(end);
+      live = liveTurn(change, fresh);
+      if (!(await live.plays)) { p.cover = true; p.draw(); }
     } else {
       p.cover = true;
       p.draw();
@@ -424,15 +496,26 @@ async function wavePage(kind: WaveKind, { change, work, from, material, duration
     }
     await play(1);
   } finally {
-    removeEventListener('resize', end);
+    removeEventListener('resize', resized);
     document.removeEventListener('visibilitychange', end);
     if (active === mine) active = null;
+    holdLiquid(false);
     canvas.remove();
     p.destroy();
-    vt?.skipTransition();
-    style.remove();
-    root.style.removeProperty('--liquid-cut');
+    live?.end();
   }
+}
+
+/**
+ * Builds what a turn draws with, so that the first one starts at once instead of
+ * waiting for it. Call it when the page has settled, with the `wave` and the
+ * `material` the turn will have.
+ */
+export function prepareFlood({ wave, material }: Pick<FloodPageOptions, 'wave' | 'material'> = {}): void {
+  if (typeof document === 'undefined' || prefersReducedMotion()) return;
+  const m = resolveMaterial(material);
+  if (wave) prepareWave(typeof wave === 'string' ? LIQUID_WAVES[wave] : wave, m);
+  else getStage()?.build(lookOf(m));
 }
 
 /**
@@ -452,9 +535,7 @@ export async function floodPage({ change, work, from: asked, material, duration:
 
   const run = begin(at, axis, 130, 24, resolveMaterial(material));
   if (!run) { await work; await change(); return; }
-  const style = document.createElement('style');
-  const root = document.documentElement;
-  let vt: ViewTransition | undefined;
+  let live: ReturnType<typeof liveTurn> | undefined, waited = false;
   try {
     run.shoot(0);
     run.draw();
@@ -463,33 +544,26 @@ export async function floodPage({ change, work, from: asked, material, duration:
     const settled = work?.finally(() => { pending = false; });
     settled?.catch(() => {});
     await run.play(320, (k) => { run.lean = (pending ? 0.4 : 1) * ease(k); });
+    waited = pending;
     await settled;
     const lean = run.lean;
     await run.play(180, (k) => { run.lean = lean + (1 - lean) * ease(k); });
     if (run.over) { await change(); return; }
-    run.shoot(0); // it may have changed while it waited
+    if (waited) run.shoot(0); // it may have changed while it waited
 
     const cut = () => {
       const r = Math.max(0, run.front);
       const to = axis.x ? (axis.x > 0 ? 'right' : 'left') : axis.y > 0 ? 'bottom' : 'top';
-      root.style.setProperty('--liquid-cut', axis.x || axis.y
+      live?.cut(axis.x || axis.y
         ? `linear-gradient(to ${to},transparent ${r}px,#000 ${r}px)`
         : `radial-gradient(circle at ${at.x}px ${at.y}px,transparent ${r}px,#000 ${r}px)`);
     };
-    // The metal on the page has to match the new view before its picture is taken.
-    const fresh = () => { forgetFills(); renderLiquidNow(); run.shoot(1); };
+    const fresh = () => { finish(); run.shoot(1); };
     run.front = -run.width * 1.5;
     run.turn = true;
     if (typeof document.startViewTransition === 'function') {
-      style.textContent = STYLE;
-      document.head.appendChild(style);
-      cut();
-      vt = document.startViewTransition(async () => { await change(); fresh(); });
-      // The browser may refuse to animate; the page has still turned.
-      vt.finished.catch(() => {});
-      vt.ready.catch(() => {});
-      await vt.updateCallbackDone;
-      await vt.ready.catch(() => { run.end(); });
+      live = liveTurn(change, fresh);
+      if (!(await live.plays)) { run.cover = true; run.draw(); }
     } else {
       run.cover = true;
       run.draw();
@@ -501,12 +575,10 @@ export async function floodPage({ change, work, from: asked, material, duration:
       run.lean = Math.max(0, 1 - (k * duration) / 260) ** 2;
       run.front = start + (1 - (1 - k) ** 1.7) * (reach - start);
       run.ring = ease(clamp01((k * duration) / 160)) * (1 - 0.35 * k);
-      if (vt) cut();
+      cut();
     });
   } finally {
     run.end();
-    vt?.skipTransition();
-    style.remove();
-    root.style.removeProperty('--liquid-cut');
+    live?.end();
   }
 }

@@ -6,7 +6,7 @@
  * pictures of both views, the lens and blur, the metal's look, the rim it
  * leaves on the edges, and one WebGL2 context shared by every wave.
  */
-import { compileShader, linkProgram } from '../../engine/shaders';
+import { checkProgram, startProgram } from '../../engine/shaders';
 import { drawDom } from '../dom-snapshot';
 import type { LiquidMaterial } from '../materials';
 import { GLSL_LOOKS, lookOf, setLook, withLook } from '../effects/looks';
@@ -38,7 +38,8 @@ export interface WaveKind {
    *   views; the old view shows where it is positive. It may waver at most
    *   1.5 × u_width from `ahead0(p)`: beyond that the browser cuts the page.
    * - `float metal(vec2 p)`: height of the metal, positive inside it. Its slope
-   *   lights it, so keep it smooth and at a scale of px per px.
+   *   lights it, so keep it smooth and at a scale of px per px. It is asked for
+   *   up to four times a pixel: return early, below -40 × u_unit, where there is none.
    * - `vec3 lens(vec2 p)`: xy = where to read the view instead, as an offset;
    *   z = blur radius.
    *
@@ -109,8 +110,9 @@ float rimMetal(vec2 p){
 }
 float body(vec2 p){
   float m = u_metal > 0. ? metal(p) : -9.;
-  if (u_rim <= .05) return m;
   float k = 10.*u_unit;
+  // Away from the edges there is no rim to blend with.
+  if (u_rim <= .05 || inside(p) > u_rim*1.25 + k + 3.) return m;
   return -smin(-m, -rimMetal(p), k);
 }
 void main(){
@@ -133,10 +135,13 @@ void main(){
   if (u_cover && s > 0.) shown = 1.;
   if (u_whole) shown = 1.;
   float h = u_power > .001 ? body(p) : -9.;
-  if (shown <= 0. && h <= -1.5) { fragColor = vec4(0.); return; }
+  if (shown <= 0. && h <= -4.) { fragColor = vec4(0.); return; }
 
+  float a = smoothstep(0., 1.3, h)*smoothstep(0., .1, u_power);
+  // Under solid metal nobody sees the view, nor a shadow on it.
+  bool seen = shown > 0. && a < 1.;
   vec3 c = vec3(0.);
-  if (shown > 0.) {
+  if (seen) {
     c = soft(p + move, blur, fresh);
     float split = min(length(l.xy)*.1, 3.5*u_unit);
     if (split > .3) {
@@ -146,15 +151,15 @@ void main(){
       c.b = mix(c.b, view(p + move - dir*split, lod, fresh).b, .8);
     }
     float wash = u_accent*.5*u_power*bell((a0/u_width + .9)/1.1);
-    c = mix(c, mix(u_accentA, u_accentB, smoothstep(-.5, .5, snoise(p/(320.*u_unit) + u_time*.2))), wash);
+    if (wash > .001) c = mix(c, mix(u_accentA, u_accentB, smoothstep(-.5, .5, snoise(p/(320.*u_unit) + u_time*.2))), wash);
   }
-  // Metal floats a little above the view.
-  float lift = u_power > .001 && shown > 0. ? body(p - vec2(0., 5.*u_unit)) : -9.;
+  // Metal floats a little above the view. Far from any there is no shadow to look for.
+  float lift = u_power > .001 && seen && h > -40.*u_unit ? body(p - vec2(0., 5.*u_unit)) : -9.;
   c *= 1. - .3*u_power*smoothstep(-1.5*u_unit, 5.*u_unit, lift);
   vec4 o = vec4(c*shown, shown);
 
-  float a = smoothstep(0., 1.3, h)*smoothstep(0., .1, u_power);
-  if (a > 0.) {
+  // A little past the edge of the metal: fwidth below needs neighbours that come this way too, or the edge gets stray pixels.
+  if (h > -4.) {
     float e = 1.;
     vec2 n = -vec2(body(p + vec2(e, 0.)) - h, body(p + vec2(0., e)) - h)/e;
     float len = length(n);
@@ -173,12 +178,12 @@ void main(){
 #endif
     o = vec4(m*a, a) + o*(1. - a);
   }
-  fragColor = o*clamp(edge + .5, 0., 1.);
+  fragColor = o*clamp(edge*u_dpr + .5, 0., 1.); // in the screen's own pixels, or the outermost would let the page behind through
 }`;
 
 export type Point = { x: number; y: number };
 type Uniform = (name: string) => WebGLUniformLocation | null;
-interface Shared { canvas: OffscreenCanvas | HTMLCanvasElement; gl: WebGL2RenderingContext; programs: Map<string, { program: WebGLProgram; u: Uniform }> }
+interface Shared { canvas: OffscreenCanvas | HTMLCanvasElement; gl: WebGL2RenderingContext; programs: Map<string, { program: WebGLProgram; u: Uniform; checked: boolean }> }
 let shared: Shared | null | undefined;
 
 function getShared(): Shared | null {
@@ -202,11 +207,17 @@ function programFor(s: Shared, kind: WaveKind, look: number) {
   const known = s.programs.get(look + kind.glsl);
   if (known) return known;
   const { gl } = s;
-  const program = linkProgram(gl, compileShader(gl, gl.VERTEX_SHADER, LIQUID_VERT), compileShader(gl, gl.FRAGMENT_SHADER, withLook(FRAG_HEAD + kind.glsl + FRAG_MAIN, look)));
+  const program = startProgram(gl, LIQUID_VERT, withLook(FRAG_HEAD + kind.glsl + FRAG_MAIN, look));
   const at = new Map<string, WebGLUniformLocation | null>();
-  const made = { program, u: (name: string) => { if (!at.has(name)) at.set(name, gl.getUniformLocation(program, name)); return at.get(name) ?? null; } };
+  const made = { program, checked: false, u: (name: string) => { if (!at.has(name)) at.set(name, gl.getUniformLocation(program, name)); return at.get(name) ?? null; } };
   s.programs.set(look + kind.glsl, made);
   return made;
+}
+
+/** Builds what a wave draws with ahead of time, so that the first one starts at once. */
+export function prepareWave(kind: WaveKind, material: LiquidMaterial): void {
+  const s = getShared();
+  if (s) programFor(s, kind, lookOf(material));
 }
 
 export function backgroundOf(el: Element | null): string {
@@ -247,6 +258,7 @@ export class WavePicture {
   readonly band: number;
   private readonly started = performance.now();
   private readonly textures: [WebGLTexture | null, WebGLTexture | null];
+  private readonly shots: Array<{ root: Element; late: boolean; take: () => void } | undefined> = [];
   private readonly dpr: number;
   private readonly ctx: CanvasRenderingContext2D | null;
 
@@ -254,7 +266,11 @@ export class WavePicture {
   static create(canvas: HTMLCanvasElement, setup: WaveSetup): WavePicture | null {
     const s = getShared();
     if (!s) return null;
-    try { programFor(s, setup.kind, lookOf(setup.material)); } catch (e) { console.warn('[liquid] wave unavailable', e); return null; }
+    try {
+      const made = programFor(s, setup.kind, lookOf(setup.material));
+      if (!made.checked) checkProgram(s.gl, made.program);
+      made.checked = true;
+    } catch (e) { console.warn('[liquid] wave unavailable', e); return null; }
     return new WavePicture(canvas, setup, s);
   }
   readonly canvas: HTMLCanvasElement;
@@ -293,7 +309,8 @@ export class WavePicture {
     const to = axis.x ? (axis.x > 0 ? 'right' : 'left') : axis.y > 0 ? 'bottom' : 'top';
     // The gradient starts at the view's edge, the wave perhaps not.
     const lead = axis.x > 0 ? at.x : axis.x < 0 ? this.setup.width - at.x : axis.y > 0 ? at.y : this.setup.height - at.y;
-    return `linear-gradient(to ${to},transparent ${lead + this.front}px,#000 ${lead + this.front}px)`;
+    const y = Math.max(0, lead + this.front); // below 0 Safari draws a long fade
+    return `linear-gradient(to ${to},transparent ${y}px,#000 ${y}px)`;
   }
   /** Take a picture of a view: 0 the old one, 1 the new one. */
   shoot(slot: 0 | 1, root: Element, skip?: (el: Element) => boolean, origin: { left: number; top: number } = root.getBoundingClientRect()): void {
@@ -304,7 +321,12 @@ export class WavePicture {
     ctx.scale(c.width / w, c.height / h);
     ctx.fillStyle = backgroundOf(root);
     ctx.fillRect(0, 0, w, h);
+    const shot = { root, late: false, take: () => this.shoot(slot, root, skip, origin) };
+    this.shots[slot] = shot;
+    // One page in both pictures: it has turned, and the first can't be taken again.
+    if (slot === 1 && this.shots[0]?.root === root) this.shots[0] = undefined;
     drawDom(ctx, root, {
+      onStale: () => { shot.late = true; },
       origin, region: { left: origin.left, top: origin.top, right: origin.left + w, bottom: origin.top + h },
       skip: (el) => el.hasAttribute('data-liquid-skip') || !!skip?.(el),
     });
@@ -319,6 +341,8 @@ export class WavePicture {
   draw(): void {
     const { gl, canvas: buffer } = this.s, { canvas, ctx, setup, k } = this, m = setup.material;
     if (!ctx || gl.isContextLost()) return;
+    // An icon is left out the first time it is drawn, and loads a moment later. The metal is not in view yet, so there is time to take the picture again.
+    if (this.front < 0) for (const shot of this.shots) if (shot?.late) shot.take();
     const w = canvas.width, h = canvas.height;
     if (buffer.width < w) buffer.width = w;
     if (buffer.height < h) buffer.height = h;

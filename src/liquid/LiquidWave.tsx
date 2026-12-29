@@ -3,7 +3,7 @@ import { resolveMaterial } from './materials';
 import { prefersReducedMotion, renderLiquidNow } from './surface';
 import { LiquidTheme, useIsoLayoutEffect, type LiquidMaterialProp } from './useLiquidSurface';
 import { LIQUID_WAVES, type LiquidWaveName } from './waves';
-import { clamp01, WavePicture, type Point, type WaveFrom, type WaveKind } from './waves/core';
+import { clamp01, prepareWave, WavePicture, type Point, type WaveFrom, type WaveKind } from './waves/core';
 
 export interface LiquidWaveHandle {
   /** Run the wave through once over what is showing, without changing views. */
@@ -178,6 +178,16 @@ export const LiquidWave = forwardRef<LiquidWaveHandle, LiquidWaveProps>(function
     ro.observe(el);
     return () => { ro.disconnect(); settle(shown.current); };
   }, []);
+
+  // Built once it is in view, so the first run starts at once.
+  const metalNow = resolveMaterial(material ?? themed);
+  useEffect(() => {
+    const el = root.current;
+    if (!el || prefersReducedMotion()) return;
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); prepareWave(kind, metalNow); } });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [kind, metalNow.look?.kind]);
 
   const note = (x: number, y: number) => {
     const el = root.current, box = el?.getBoundingClientRect();

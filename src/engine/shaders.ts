@@ -235,3 +235,27 @@ export function linkProgram(
   }
   return program;
 }
+
+/** Starts to build a program and asks for no answer, so nothing waits while the graphics chip works. `checkProgram` before its first use. */
+export function startProgram(gl: WebGL2RenderingContext, vert: string, frag: string): WebGLProgram {
+  const program = gl.createProgram();
+  if (!program) throw new Error('liquid-metal-kit: gl.createProgram returned null');
+  for (const [type, source] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]] as const) {
+    const shader = gl.createShader(type);
+    if (!shader) throw new Error('liquid-metal-kit: gl.createShader returned null');
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  // Without this the work stays in the queue until something is drawn or asked for.
+  gl.flush();
+  return program;
+}
+
+/** Waits for a started program. Throws with the GL info logs if it could not be built. */
+export function checkProgram(gl: WebGL2RenderingContext, program: WebGLProgram): void {
+  if (gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+  const info = [gl.getProgramInfoLog(program), ...(gl.getAttachedShaders(program) ?? []).map((s) => gl.getShaderInfoLog(s))];
+  throw new Error(`liquid-metal-kit: program failed: ${info.filter(Boolean).join('\n') || '(no info log)'}`);
+}

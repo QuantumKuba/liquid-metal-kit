@@ -24,7 +24,7 @@ export {
   type LiquidToasterProps, type LiquidToastOptions, type LiquidToastApi,
 } from './overlays';
 export { LiquidTravel, useHoldDrag, type LiquidTravelProps, type LiquidHold } from './parts';
-export { floodPage, ripplePage, type FloodPageOptions, type FloodFrom, type RipplePageOptions } from './page';
+export { floodPage, prepareFlood, ripplePage, type FloodPageOptions, type FloodFrom, type RipplePageOptions } from './page';
 export { LiquidWave, type LiquidWaveProps, type LiquidWaveHandle } from './LiquidWave';
 export { LIQUID_WAVES, type LiquidWaveName } from './waves';
 export type { WaveFrom, WaveKind } from './waves/core';

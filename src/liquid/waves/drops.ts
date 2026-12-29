@@ -19,7 +19,12 @@ float skin(){ return clamp(u_metal*1.25, 5.*u_unit, 60.*u_unit); }
 // One smooth field for all pools: 0 at their outer edge, rising inwards.
 // Metal is where it lies in 0..skin, the next view shows where it is higher.
 // pull: towards the middle of the pools here. slope: uphill.
+// Seam, lens and metal ask for the same place one after the other, and it is most of the work here, so the last answer is kept.
+vec2 g_at = vec2(-1e5), g_pull, g_slope;
+float g_field;
 float pools(vec2 p, out vec2 pull, out vec2 slope){
+  if (p == g_at) { pull = g_pull; slope = g_slope; return g_field; }
+  g_at = p;
   float C = 158.*u_unit, T = skin();
   float way = max(u_reach - u_width*3., 1.), here = u_k - .25*clamp((ahead0(p) + u_front)/way, 0., 1.);
   // Late metal blends wider, so that the last islands draw in round instead of keeping spikes.
@@ -51,7 +56,8 @@ float pools(vec2 p, out vec2 pull, out vec2 slope){
   }
   pull /= sum; slope /= sum;
   // A wider blend also lifts the field where many pools meet. Take that back, or the islands would be gone at once.
-  return K*log(sum) - C*.27*wide;
+  g_pull = pull; g_slope = slope; g_field = K*log(sum) - C*.27*wide;
+  return g_field;
 }
 float seam(vec2 p){ vec2 a, b; return skin()*.5 - pools(p, a, b); }
 float metal(vec2 p){

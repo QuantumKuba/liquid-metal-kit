@@ -192,7 +192,7 @@ import { LiquidWave } from 'liquid-metal-kit';
 
 ```tsx
 import { flushSync } from 'react-dom';
-import { floodPage, liquidToast, LiquidToaster } from 'liquid-metal-kit';
+import { floodPage, liquidToast, LiquidToaster, prepareFlood } from 'liquid-metal-kit';
 
 <LiquidToaster />                                  // once, anywhere
 liquidToast('Transcript ready', { description: '6,120 words' });
@@ -201,6 +201,9 @@ floodPage({ from: button, work: loadNextPage(), change: () => flushSync(() => se
 
 // Or let one of the six waves carry the page over.
 floodPage({ wave: 'sweep', change: () => flushSync(() => setPage('docs')) });
+
+// Once the page has settled: builds what the turn draws with, so the first one starts at once.
+prepareFlood({ wave: 'sweep' });
 ```
 
 The page leans in, then a crest of metal crosses the screen, bending and blurring what it passes. `change` always runs exactly once, also where nothing can play. What bends is a picture of the page, painted to a canvas: images from other origins without CORS, `::before` and `::after` are missing from it while the crest passes.

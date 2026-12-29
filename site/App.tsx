@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { floodPage, GEM_SMOKE_PRESETS, gemSmoke, HEATMAP_PRESETS, heatmap, LIQUID_ACCENTS, LiquidTheme, LiquidToaster, liquidMetal, MOLTEN_PRESETS, molten, type LiquidMaterial, type LiquidMaterialName } from 'liquid-metal-kit';
+import { floodPage, prepareFlood, GEM_SMOKE_PRESETS, gemSmoke, HEATMAP_PRESETS, heatmap, LIQUID_ACCENTS, LiquidTheme, LiquidToaster, liquidMetal, MOLTEN_PRESETS, molten, type LiquidMaterial, type LiquidMaterialName } from 'liquid-metal-kit';
 import { load } from 'virtual:docs';
 import { Docs } from './Docs';
 import { Header } from './Header';
@@ -51,6 +51,12 @@ export function App({ start }: { start: Route }) {
     return () => mo.disconnect();
   }, []);
   const keep = (k: Partial<Kept>) => { try { localStorage.setItem(STORE, JSON.stringify({ metal, accent, amount, look, ...k })); } catch { /* storage may be off */ } };
+
+  // Once the page has settled, so the first turn starts as soon as it is asked for.
+  useEffect(() => {
+    const t = setTimeout(() => { prepareFlood({ wave: 'sweep', material }); prepareFlood({ material }); }, 1200);
+    return () => clearTimeout(t);
+  }, [material]);
 
   const land = useCallback((to: Route, hash: string, top: boolean) => {
     flushSync(() => setRoute(to));

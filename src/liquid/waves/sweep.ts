@@ -54,6 +54,8 @@ float metal(vec2 p){
   // Steep in front, longer behind.
   float d = s*sq; if (d < 0.) d /= 1.5;
   float m = (T*T - d*d)/(2.*T);
+  // Well ahead of the blade, and behind the last ribbon, there is nothing more.
+  if (s*sq > T + 4.*k || (s + 2.1*u_width)*sq < -1.05*u_metal - 4.*k) return min(m, -99.);
   float turn = ring() ? atan(p.y - u_at.y, p.x - u_at.x) : 0.;
   for (int j = 0; j < 3; j++) {
     float i = float(j);
@@ -76,6 +78,8 @@ float metal(vec2 p){
 vec3 lens(vec2 p){
   vec2 c = along(p);
   float s = seam(p), sq = square(c), R = blade(c)*3.7;
+  // Out of reach of the blade and of the ribbons.
+  if (s*sq > 1.8*R || (s + 2.1*u_width)*sq < -9.5*u_metal) return vec3(0.);
   vec2 n = outward(p);
   if (!ring() && abs(c.x) > .01) n = normalize(n + vec2(-u_axis.y, u_axis.x)*2.*bow(c)*c.y*c.y/c.x);
   // A glass rod: stretched near the axis, squeezed towards its sides, untouched outside.

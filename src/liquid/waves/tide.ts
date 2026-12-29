@@ -33,7 +33,10 @@ float seam(vec2 p){
   return a0 - u_width*rise(v, swellAt(v) - lean);
 }
 float metal(vec2 p){
-  float s = seam(p), T = max(u_metal, .5), v = along(p), a = swellAt(v);
+  float s = seam(p), T = max(u_metal, .5), a0 = ahead0(p);
+  // Higher than any drop is thrown, or behind the sheet.
+  if (a0 > 1.6*u_width + 6.*T + 90.*u_unit || -s > 3.2*u_width + 4.*T) return -99.;
+  float v = along(p), a = swellAt(v);
   // The crest: a fat round roll, thick on the swells and slim between them.
   float R = T*(2.1 + .6*sin(a - 5.5*u_k + .4) + .3*sin(a*2. - 3.*u_k));
   // Measured square to the slope, so the flanks stay as fat and as smoothly lit as the tops.
@@ -54,6 +57,7 @@ float metal(vec2 p){
     h = -smin(-h, -sheet, T*.9);
   }
   // Drops thrown up off the crest. They fall back while the sea catches up with them.
+  if (a0 < -1.4*u_width - 6.*T) return h;
   float span = ring() ? 6.2832*max(u_front, 80.*u_unit) : abs(u_axis.y)*u_size.x + abs(u_axis.x)*u_size.y;
   vec2 side = vec2(-u_axis.y, u_axis.x);
   for (int i = 0; i < 7; i++) {
