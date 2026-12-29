@@ -45,7 +45,7 @@ export function App({ start }: { start: Route }) {
       const k = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Kept | null;
       if (k) { setMetal(k.metal); setAccent(k.accent); setAmount(k.amount); setLook(k.look === undefined ? START : k.look); }
     } catch { /* storage may be off */ }
-    const root = document.documentElement, read = () => setLight(root.hasAttribute('data-light')), mo = new MutationObserver(read);
+    const root = document.documentElement, read = () => setLight(root.hasAttribute('data-light')), mo = new MutationObserver(() => flushSync(read)); // at once, or a turn photographs the page with the old icon
     read();
     mo.observe(root, { attributes: true, attributeFilter: ['data-light'] });
     return () => mo.disconnect();
