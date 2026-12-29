@@ -20,6 +20,12 @@ also: toggle, on off
 
 The front of the drop reaches the other side first and pulls the rest after it. When it is on, the metal flows. When it is off, it rests.
 
+## A loose bead
+
+With `variant="bead"` the knob is loose metal in a metal rim. Its front runs ahead and the rest pours after it through a neck. A last bead is left behind and catches up. The metal splashes against the far end and wobbles until it rests, and the rim swells where it passes.
+
+::preview switch-bead
+
 ::props LiquidSwitch
 
 ## Accessibility

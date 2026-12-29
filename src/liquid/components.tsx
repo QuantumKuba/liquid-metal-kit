@@ -202,20 +202,50 @@ export interface LiquidSwitchProps extends Omit<ButtonHTMLAttributes<HTMLButtonE
   checked: boolean;
   onChange: (checked: boolean) => void;
   label: string;
+  /** `drop` is a knob that stretches as it crosses. `bead` is loose metal in a metal rim: it pours across, splashes against the far end and wobbles to rest. */
+  variant?: 'drop' | 'bead';
   /** Height in CSS px; width follows. */
   size?: number;
   material?: LiquidMaterialProp;
 }
 
+type Knob = { lead: Spring; trail: Spring; last: Spring; wobble: Spring; side: number };
+/** Loose metal in a rim. Its front runs ahead, the rest pours after it through a neck, and one bead is left behind and catches up. */
+function pour(p: Knob, at: number, dt: number, s: LiquidSurface, W: number, H: number): boolean {
+  const cx = s.width / 2, cy = s.height / 2, r = H * 0.33, travel = W - H, X = (n: number) => cx + (n - 0.5) * travel;
+  const before = p.lead.value;
+  p.lead.target = p.trail.target = p.last.target = at;
+  let moving = [p.lead, p.trail, p.last].map((k) => k.step(dt, 0.001)).some(Boolean);
+  // It hits the end of the track once each way, and the blow rings on in its shape.
+  if (p.side !== at && Math.abs(at - p.lead.value) < 0.04) { p.side = at; p.wobble.velocity += Math.min(9, Math.abs(p.lead.value - before) / Math.max(dt, 1e-3)) * 3.2; }
+  if (p.wobble.step(dt, 0.004)) moving = true;
+  const gap = clamp01(Math.abs(p.lead.value - p.trail.value)), left = clamp01(Math.abs(p.trail.value - p.last.value) * 2.4), squash = Math.max(-0.2, Math.min(0.24, p.wobble.value));
+  // The metal is shared out, never made: what the front and the last bead hold, the rest gives up.
+  const small = r * 0.4 * left, front = r * Math.sqrt(1 - 0.42 * gap), rest = r * Math.sqrt(Math.max(0.05, 1 - 0.58 * gap - (small / r) ** 2));
+  const merge = r * 0.75 * Math.min(1, gap * 4 + left), swell = (merge / 4) * (1 - gap), stop = (n: number) => Math.max(-0.05, Math.min(1.05, n));
+  const blob = (n: number, size: number, sx: number, sy: number) => ({ x: X(stop(n)), y: cy, w: 2 * size * sx, h: 2 * size * sy, radius: size * Math.min(sx, sy) });
+  s.shape.bodies = [blob(p.lead.value, Math.max(1, front - swell), 1 - squash + 0.16 * gap, 1 + squash * 0.8 - 0.1 * gap)];
+  if (gap > 0.01) s.shape.bodies.push(blob(p.trail.value, Math.max(1, rest - swell), 1 + 0.3 * gap, 1 - 0.2 * gap));
+  if (small > 0.6) s.shape.bodies.push(blob(p.last.value, small, 1, 1));
+  s.shape.strokes = gap > 0.08 ? [{ x1: X(stop(p.lead.value)), y1: cy, x2: X(stop(p.trail.value)), y2: cy, radius: r * 0.42 * (1 - 0.6 * gap), taper: r * 0.3 * (1 - 0.6 * gap) }] : [];
+  // The rim feels it pass.
+  s.shape.frame = { x: cx, y: cy, w: W, h: H, radius: H / 2, thickness: 1.5 };
+  s.shape.swell = { x: X(stop(p.lead.value)), height: H * 0.05 * clamp01(gap * 2 + Math.abs(p.wobble.value) * 2.5), spread: H * 0.3 };
+  s.shape.merge = merge; s.shape.bevel = r * 0.95; s.shape.pattern = H * (s.material.look ? 0.72 : 1.15); // one patch of an effect must not cover the bead, and metal turns to stripes any finer
+  return moving;
+}
+
 /** On/off. The knob is a drop of metal that stretches as it crosses. */
-export function LiquidSwitch({ checked, onChange, label, size = 26, material, style, ...rest }: LiquidSwitchProps) {
+export function LiquidSwitch({ checked, onChange, label, variant = 'drop', size = 26, material, style, ...rest }: LiquidSwitchProps) {
   const host = useRef<HTMLButtonElement>(null), canvas = useRef<HTMLCanvasElement>(null);
-  const bleed = 4, width = Math.round(size * 1.75);
+  const bead = variant === 'bead', bleed = 4, width = Math.round(size * (bead ? 2 : 1.75));
   const at = checked ? 1 : 0;
-  const p = useRef({ lead: new Spring(at, 260, 20), trail: new Spring(at, 85, 13) }).current;
+  const p = useRef<Knob>({ lead: new Spring(at, 260, 20), trail: new Spring(at, bead ? 62 : 85, bead ? 12 : 13), last: new Spring(at, 17, 7), wobble: new Spring(0, 460, 8), side: at }).current;
   const { fallback } = useLiquidSurface(host, canvas, {
     material, bleed, flowing: checked,
     step: (dt, s) => {
+      if (bead) return pour(p, at, dt, s, width, size);
+      Object.assign(s.shape, { strokes: [], frame: null, swell: null });
       p.lead.target = at; p.trail.target = at;
       const a = p.lead.step(dt, 0.001), b = p.trail.step(dt, 0.001);
       const pad = 3, r = size / 2 - pad, travel = width - size;
@@ -236,7 +266,7 @@ export function LiquidSwitch({ checked, onChange, label, size = 26, material, st
   });
   return (
     <button {...rest} ref={host} type="button" role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)}
-      style={{ position: 'relative', width, height: size, flex: 'none', padding: 0, border: 0, borderRadius: size, cursor: 'pointer',
+      style={{ position: 'relative', width, height: size, flex: 'none', padding: 0, border: 0, borderRadius: size, cursor: 'pointer', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent',
         background: checked ? 'rgba(148,153,163,.42)' : 'rgba(128,132,140,.22)', transition: 'background .25s', ...style }}>
       {fallback
         ? <span aria-hidden="true" style={{ position: 'absolute', top: 3, left: checked ? width - size + 3 : 3, width: size - 6, height: size - 6, borderRadius: '50%', background: CSS_METAL }} />
@@ -334,7 +364,7 @@ export function LiquidDrops({ count = 6, active = true, material, interactive = 
     },
   } : {};
   return (
-    <div {...handlers} {...rest} ref={host} style={{ position: 'relative', overflow: 'hidden', ...style }}>
+    <div {...handlers} {...rest} ref={host} style={{ position: 'relative', overflow: 'hidden', touchAction: interactive ? 'pan-y' : undefined, ...style }}>
       {fallback
         ? <span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '50%', width: 48, height: 48, margin: -24, borderRadius: '50%', background: CSS_METAL }} />
         : <canvas ref={canvas} aria-hidden="true" width={0} height={0} style={canvasStyle(0)} />}

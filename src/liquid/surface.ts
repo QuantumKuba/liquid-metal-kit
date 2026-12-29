@@ -83,7 +83,7 @@ let failed = false;
 let raf = 0;
 let last = 0;
 
-function setup(gl: WebGL2RenderingContext): GL['use'] {
+function setup(gl: WebGL2RenderingContext, look: number): GL['use'] {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);
@@ -104,20 +104,20 @@ function setup(gl: WebGL2RenderingContext): GL['use'] {
     gl.useProgram(known.program);
     return known.u;
   };
-  use(0);
+  use(look);
   return use;
 }
 
-function acquire(): GL | null {
+function acquire(look = 0): GL | null {
   if (shared || failed) return shared;
   try {
     const canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(64, 64) : document.createElement('canvas');
     const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false }) as WebGL2RenderingContext | null;
     if (!gl) throw new Error('WebGL2 unavailable');
-    const g: GL = { canvas, gl, use: setup(gl), lost: false };
+    const g: GL = { canvas, gl, use: setup(gl, look), lost: false };
     canvas.addEventListener('webglcontextlost', (e: Event) => { e.preventDefault(); g.lost = true; });
     canvas.addEventListener('webglcontextrestored', () => {
-      g.use = setup(gl);
+      g.use = setup(gl, look);
       g.lost = false;
       for (const s of surfaces) { s.fields = []; s.wake(); }
     });
@@ -128,9 +128,9 @@ function acquire(): GL | null {
   return shared;
 }
 
-/** Whether liquid surfaces can render here. Components fall back to CSS metal when not. */
-export function isLiquidSupported(): boolean {
-  return typeof document !== 'undefined' && acquire() !== null;
+/** Whether liquid surfaces can render here. Components fall back to CSS metal when not. The first call builds the shader for `material`. */
+export function isLiquidSupported(material?: LiquidMaterial): boolean {
+  return typeof document !== 'undefined' && acquire(material && lookOf(material)) !== null;
 }
 
 const reducedQuery = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -164,6 +164,7 @@ export class LiquidSurface {
   private time = 20 + surfaces.size * 3.7;
   private awake = true;
   private readonly io: IntersectionObserver | null;
+  private observed = false;
 
   readonly canvas: HTMLCanvasElement;
   private readonly step: LiquidStep;
@@ -173,7 +174,9 @@ export class LiquidSurface {
     this.step = step;
     this.ctx = canvas.getContext('2d');
     this.flow.snap(flowing ? 1 : 0);
+    this.locate();
     this.io = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((es) => {
+      this.observed = true;
       this.visible = es[es.length - 1].isIntersecting;
       this.wake();
       wakeHeld();
@@ -182,6 +185,12 @@ export class LiquidSurface {
     surfaces.add(this);
   }
 
+  /** @internal Whether it is in view, until the observer answers. Without it a page full of parts draws all of them once. */
+  locate(): void {
+    if (this.observed) return;
+    const at = this.canvas.getBoundingClientRect();
+    this.visible = at.top < window.innerHeight + 48 && at.bottom > -48;
+  }
   /** Canvas size in CSS px. */
   resize(width: number, height: number): void {
     this.width = Math.max(1, width);
@@ -330,8 +339,12 @@ export class LiquidSurface {
 
 /** Draws every visible surface at once, for a picture of the page right after it changed. */
 export function renderLiquidNow(): void {
-  for (const s of surfaces) { s.wake(); s.advance(0, false); s.wake(); }
+  for (const s of surfaces) { s.locate(); s.wake(); s.advance(0, false); s.wake(); }
 }
+
+let held = false;
+/** Keeps every part as it is while a wave turns the page. A picture of them is on show, and the wave needs the whole graphics chip. */
+export function holdLiquid(on: boolean): void { held = on; }
 
 function tick(now: number): void {
   raf = 0;
@@ -341,6 +354,8 @@ function tick(now: number): void {
   let busy = false;
   let flowing = 0;
   for (const s of surfaces) {
+    // One that has not been drawn yet has nothing to keep.
+    if (held && s.canvas.width > 0) { busy = true; continue; }
     const mayFlow = !s.wantsFlow || ++flowing <= config.maxFlowing;
     if (s.advance(dt, mayFlow)) busy = true;
   }

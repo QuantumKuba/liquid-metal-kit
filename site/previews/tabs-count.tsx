@@ -9,7 +9,7 @@ export default function Distance() {
   const [range, setRange] = useState<keyof typeof DISTANCE>('week');
   return (
     <div className="col" style={{ alignItems: 'center', gap: 22 }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+      <div className="col" style={{ alignItems: 'center', gap: 10 }}>
         <LiquidDigits value={DISTANCE[range]} size={56} />
         <span className="soft">km this {range}</span>
       </div>

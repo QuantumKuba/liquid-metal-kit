@@ -43,7 +43,7 @@ struct Spot {
 vec3 ramp(float x){
   x = clamp(x, 0., 1.)*float(u_inks - 1);
   vec3 c = u_ink[0];
-  for (int i = 1; i < 8; i++) { if (i >= u_inks) break; c = mix(c, u_ink[i], smoothstep(0., 1., clamp(x - float(i - 1), 0., 1.))); }
+  for (int i = 1; i < u_inks; i++) { c = mix(c, u_ink[i], smoothstep(0., 1., clamp(x - float(i - 1), 0., 1.))); }
   return c;
 }
 #if LOOK == 1

@@ -1,5 +1,5 @@
 /** Droplets: metal that drips off an element, splashes out of a press, or trails the pointer. */
-import { useEffect, useRef, type HTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useRef, type HTMLAttributes, type PointerEvent, type ReactNode } from 'react';
 import { clamp01, TAU } from './components';
 import { Metal, solid, stillRim, useOnce } from './parts';
 import { MAX_BODIES } from './shader';
@@ -151,18 +151,21 @@ export interface LiquidTrailProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 /** A drop of metal that follows the pointer across its box and draws a tail of beads after it. When the pointer leaves, the beads catch up and rest as one drop. */
-export function LiquidTrail({ children, count = 7, size = 26, material, style, onPointerEnter, onPointerMove, onPointerLeave, ...rest }: LiquidTrailProps) {
+export function LiquidTrail({ children, count = 7, size = 26, material, style, onPointerEnter, onPointerDown, onPointerMove, onPointerLeave, ...rest }: LiquidTrailProps) {
   const api = useRef<LiquidSurface | null>(null), n = Math.max(2, Math.min(12, Math.round(count)));
   const sim = useOnce(() => ({ goal: null as { x: number; y: number } | null, beads: [] as Array<{ x: number; y: number }> }));
+  const follow = (e: PointerEvent<HTMLDivElement>) => {
+    // A finger stays with the box it came down in, so it can be past the edge.
+    const r = e.currentTarget.getBoundingClientRect();
+    sim.goal = { x: Math.max(0, Math.min(r.width, e.clientX - r.left)), y: Math.max(0, Math.min(r.height, e.clientY - r.top)) };
+    api.current?.wake();
+  };
+  // Without touch-action the browser takes a finger for a scroll, or for a swipe to the page before, and the drop stops halfway.
   return (
-    <div {...rest} style={{ position: 'relative', overflow: 'hidden', ...style }}
+    <div {...rest} style={{ position: 'relative', overflow: 'hidden', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', ...style }}
       onPointerEnter={(e) => { onPointerEnter?.(e); api.current?.setFlowing(true); }}
-      onPointerMove={(e) => {
-        onPointerMove?.(e);
-        const r = e.currentTarget.getBoundingClientRect();
-        sim.goal = { x: e.clientX - r.left, y: e.clientY - r.top };
-        api.current?.wake();
-      }}
+      onPointerDown={(e) => { onPointerDown?.(e); follow(e); }}
+      onPointerMove={(e) => { onPointerMove?.(e); follow(e); }}
       onPointerLeave={(e) => { onPointerLeave?.(e); api.current?.setFlowing(false); }}>
       {children}
       <Metal api={api} material={material} flowing={false} still={HIDDEN}

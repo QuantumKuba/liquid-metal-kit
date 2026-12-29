@@ -121,7 +121,7 @@ export interface LiquidDigitsProps extends Omit<HTMLAttributes<HTMLSpanElement>,
   value: number;
   format?: Intl.NumberFormatOptions;
   locales?: Intl.LocalesArgument;
-  /** Height of the numerals, CSS px. */
+  /** Height of the numerals, CSS px. Where there is no room for the whole number it is drawn smaller. */
   size?: number;
   /** Fewest places it takes up. A loader with 4 keeps its width from 0% to 100%. */
   places?: number;
@@ -232,12 +232,15 @@ function spikes(cells: LiquidShape['change'] & object, size: number): LiquidShap
 export function LiquidDigits({ value, format, locales = 'en-US', size = 72, places = 0, change = 'pour', font, flowing = true, material, className = '', style, ...rest }: LiquidDigitsProps) {
   useKitStyles();
   const text = new Intl.NumberFormat(locales, format).format(value), chars = [...text.padStart(places, '\u2007')], said = chars.join('');
-  const host = useRef<HTMLSpanElement>(null), canvas = useRef<HTMLCanvasElement>(null), [, settle] = useState(0);
-  const how = CHANGE[change], pad = Math.ceil(size * how.room), res = Math.min(2, 700 / (size + 2 * pad)), gap = font === undefined ? size * 0.07 : 0;
+  const host = useRef<HTMLSpanElement>(null), piece = useRef<HTMLSpanElement>(null), canvas = useRef<HTMLCanvasElement>(null), [, settle] = useState(0), [fit, setFit] = useState(1);
+  // The kit's own numerals are round tubes, which need fewer samples than the corners and hairlines of a font.
+  const how = CHANGE[change], pad = Math.ceil(size * how.room), res = Math.min(2, (font === undefined ? 128 : 256) / size, 700 / (size + 2 * pad)), gap = font === undefined ? size * 0.07 : 0;
   const span = (what: string[]) => Math.ceil(what.reduce((sum, c) => sum + advance(c, size, font) + gap, -gap));
-  const p = useOnce(() => ({ key: '', chars: [] as string[], prev: [] as string[], from: null as LiquidField | null, to: null as LiquidField | null, t: 1, cells: [] as Cell[], on: [] as Parameters<typeof drops>[1], right: 0, width: 0 }));
-  // While a number changes there is room for both, so a longer old one is not cut off.
-  const width = Math.max(span(chars), p.chars.length ? span(p.chars) : 0, p.t < 1 && p.prev.length ? span(p.prev) : 0);
+  const p = useOnce(() => ({ key: '', chars: [] as string[], prev: [] as string[], from: null as LiquidField | null, to: null as LiquidField | null, t: 1, cells: [] as Cell[], on: [] as Parameters<typeof drops>[1], size: 0, wide: 0, box: 0, glide: null as Animation | null }));
+  // The box is as wide as the number. The metal in it is held at the right edge, and while a number changes it has room for both, so a longer old one is not cut off.
+  const wide = span(chars), room = Math.max(wide, p.chars.length ? span(p.chars) : 0, p.t < 1 && p.prev.length ? span(p.prev) : 0);
+  /** Font of the still number. A font's numerals can be wider than the kit's own, and they have to fit the same box. */
+  const still = () => { const f = font ?? '800 system-ui', set = [...text].map((c) => setIn(f, size, c)); return cssFont(f, set[0].px * Math.min(1, wide / set.reduce((sum, c) => sum + c.w, 0))); };
   /** Where each character stands, from the right edge of a canvas `across` CSS px wide. */
   const stand = (what: string[], across: number): Cell[] => {
     let x = across - pad;
@@ -274,9 +277,11 @@ export function LiquidDigits({ value, format, locales = 'en-US', size = 72, plac
     for (let gy = 0; gy < f.height; gy += 3) for (let gx = Math.max(0, Math.round((x - w / 2) * res)); gx < Math.min(f.width, (x + w / 2) * res); gx += 3) if (f.data[gy * f.width + gx] < -size * 0.05) all.push([gx / res, gy / res]);
     return Array.from({ length: n }, (_, i) => all[Math.floor(((i + 0.5) / n) * all.length)] ?? [x, pad + size / 2]);
   };
-  const { fallback } = useLiquidSurface(host, canvas, {
+  const { fallback } = useLiquidSurface(piece, canvas, {
     material, flowing, bleed: pad,
     step: (dt, s) => {
+      // Drawn small it needs fewer pixels, and so does metal on the move, which is the most work and too quick to look at closely.
+      s.maxDpr = Math.min(p.t < 1 ? 2 : Number.POSITIVE_INFINITY, Math.max(1, (window.devicePixelRatio || 1) * fit));
       // A change under way is finished first, only faster, and then goes to the latest number.
       const fresh = said !== p.chars.join(''), start = fresh && p.t >= 1, key = `${size}|${font}|${change}|${s.width}`;
       if (start) { p.prev = p.chars; p.chars = chars; p.t = prefersReducedMotion() || p.prev.length === 0 ? 1 : 0; }
@@ -315,20 +320,38 @@ export function LiquidDigits({ value, format, locales = 'en-US', size = 72, plac
       return said !== p.chars.join('');
     },
   });
-  // A number that takes up more or less room is moved by the page at once. It glides there instead.
+  // A number that takes up more or less room would push what stands beside it at once. Its box glides to the new width instead, and everything moves along.
+  useIsoLayoutEffect(() => {
+    const el = host.current;
+    if (!el || (p.wide === wide && p.size === size)) return;
+    const from = p.glide ? el.offsetWidth : p.box, glides = p.size === size && !prefersReducedMotion();
+    p.glide?.cancel();
+    p.glide = null; p.wide = wide; p.size = size; p.box = el.offsetWidth;
+    const now = p.box ? Math.min(1, p.box / wide) : fit;
+    setFit(now);
+    if (!glides || !from || from === p.box || !el.animate) return;
+    const timing = { duration: 600, easing: 'cubic-bezier(.3,0,.1,1)' };
+    const glide = el.animate([{ width: `${from}px`, height: `${size * fit}px` }, { width: `${p.box}px`, height: `${size * now}px` }], timing);
+    if (now !== fit) piece.current?.animate([{ transform: `scale(${fit})` }, { transform: `scale(${now})` }], timing);
+    glide.onfinish = () => { p.glide = null; };
+    p.glide = glide;
+  });
+  // It gets less room than it needs on a narrow screen, or beside others in a row.
   useIsoLayoutEffect(() => {
     const el = host.current;
     if (!el) return;
-    const right = el.offsetLeft + el.offsetWidth, by = p.right - right, grown = Math.abs(width - p.width);
-    if (p.width && grown > 0 && Math.abs(by) > 0.5 && Math.abs(by) <= grown + 1 && !prefersReducedMotion()) canvas.current?.animate?.([{ transform: `translateX(${by}px)` }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.3,0,.1,1)' });
-    p.right = right; p.width = width;
-  });
+    const ro = new ResizeObserver(() => { if (!p.glide && el.offsetWidth) { p.box = el.offsetWidth; setFit(Math.min(1, p.box / p.wide)); } });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [p]);
   return (
-    <span {...rest} ref={host} className={`lm ${className}`} style={{ display: 'inline-block', width, height: size, flex: 'none', verticalAlign: 'baseline', ...style }}>
+    <span {...rest} ref={host} className={`lm ${className}`} style={{ display: 'inline-block', width: wide, height: size * fit, minWidth: 0, maxWidth: '100%', flex: '0 1 auto', verticalAlign: 'baseline', ...style }}>
       <span className="lm-sr">{text}</span>
-      {fallback
-        ? <span aria-hidden="true" style={{ font: cssFont(font ?? '800 system-ui', size * 1.3), lineHeight: `${size}px`, whiteSpace: 'pre', background: CSS_METAL, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>{text}</span>
-        : <canvas ref={canvas} aria-hidden="true" width={0} height={0} style={canvasStyle(pad)} />}
+      <span ref={piece} aria-hidden="true" style={{ position: 'absolute', right: 0, top: 0, width: room, height: size, transform: fit < 1 ? `scale(${fit})` : undefined, transformOrigin: '100% 0' }}>
+        {fallback
+          ? <span key={still()} style={{ position: 'absolute', right: 0, top: '-.3em', padding: '.3em 0', font: still(), fontVariantNumeric: 'tabular-nums', lineHeight: `${size}px`, whiteSpace: 'pre', background: CSS_METAL, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>{text}</span>
+          : <canvas ref={canvas} width={0} height={0} style={canvasStyle(pad)} />}
+      </span>
     </span>
   );
 }

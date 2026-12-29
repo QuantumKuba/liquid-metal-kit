@@ -157,6 +157,7 @@ float change(vec2 p, vec3 c){
   return min(cut(u_sdf, p, c) + tall*.2*smoothstep(.04, .26, t), cut(u_sdfTo, p, c) + tall*.2*(1. - smoothstep(.72, .98, t)));
 }
 // Distance to the merged body, before any outline is cut from it.
+// No break in these loops: on Adreno it also ends the loop this is called from, and the slope is read from one sample instead of all.
 float field(vec2 p){
   if (u_dentSize > 0.) {
     vec2 q = p - u_dent.xy;
@@ -169,8 +170,7 @@ float field(vec2 p){
     if (u_hasSdfTo && u_change > 0) {
       // What stays the same stands still between the cells that change.
       float still = texture(u_sdfTo, uv).r, moving = 1e4;
-      for (int i = 0; i < ${MAX_CELLS}; i++) {
-        if (i >= u_cells) break;
+      for (int i = 0; i < u_cells; i++) {
         float side = abs(p.x - u_cell[i].x) - u_cell[i].y;
         still = max(still, -side);
         if (side < u_cellY.y*.3) moving = smin(moving, change(p, u_cell[i]), u_cellY.y*.12*(1. - abs(2.*u_cell[i].z - 1.)));
@@ -183,14 +183,12 @@ float field(vec2 p){
     }
   }
   if (u_arc.y > 0. && u_arc.w > 0.) d = min(d, arc(p - u_arcAt));
-  for (int i = 0; i < ${MAX_STROKES}; i++) {
-    if (i >= u_strokes) break;
+  for (int i = 0; i < u_strokes; i++) {
     vec2 a = p - u_stroke[i].xy, b = u_stroke[i].zw - u_stroke[i].xy;
     float t = clamp(dot(a, b) / max(dot(b, b), 1e-4), 0., 1.);
     d = smin(d, length(a - b*t) - mix(u_strokeR[i].x, u_strokeR[i].y, t), u_merge);
   }
-  for (int i = 0; i < ${MAX_BODIES}; i++) {
-    if (i >= u_count) break;
+  for (int i = 0; i < u_count; i++) {
     d = smin(d, box(p - u_box[i].xy, u_box[i].zw, u_radius[i]), u_merge);
   }
   return d;
@@ -225,11 +223,13 @@ void main(){
   vec2 g = vec2(0.);
   if (depth < 2.*u_bevel) {
     float mean = 0.;
-    for (int i = 0; i < 18; i++) {
+    // A number on its way is the most work of all. Every second sample is as evenly spread, and enough for metal on the move.
+    int by = u_cells > 0 ? 2 : 1;
+    for (int i = 0; i < 18; i += by) {
       float turn = float(i)*TAU/18.;
       vec2 o = vec2(cos(turn), sin(turn)) * (1. - .29*float(i % 3));
       float v = total(p + o*e);
-      g += o*v; mean += v/18.;
+      g += o*v*float(by); mean += v*float(by)/18.;
     }
     g /= 5.04*e;                              // half the sum of the squared radii, so a plain slope reads as 1
     float gl = length(g);

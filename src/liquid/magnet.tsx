@@ -19,7 +19,7 @@ export interface LiquidMagnetProps extends HTMLAttributes<HTMLSpanElement> {
   disabled?: boolean;
 }
 
-/** What it holds is drawn towards the pointer as the pointer comes near, and swings back when it leaves. */
+/** What it holds is drawn towards the pointer as the pointer comes near, or to a finger held beside it, and swings back when it leaves. */
 export function LiquidMagnet({ children, reach = 80, pull = 14, pole = 'pull', disabled, style, ...rest }: LiquidMagnetProps) {
   const root = useRef<HTMLSpanElement>(null), inner = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -34,17 +34,58 @@ export function LiquidMagnet({ children, reach = 80, pull = 14, pole = 'pull', d
       last = moving ? now : 0;
       raf = moving ? requestAnimationFrame(tick) : 0;
     };
-    const move = (e: PointerEvent) => {
-      if (e.pointerType === 'touch' || prefersReducedMotion()) return;
-      const r = el.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2;
-      const away = Math.hypot(Math.max(0, Math.abs(dx) - r.width / 2), Math.max(0, Math.abs(dy) - r.height / 2));
+    const aim = (tx: number, ty: number) => {
+      x.target = tx; y.target = ty;
+      if (raf === 0 && (tx !== x.value || ty !== y.value)) raf = requestAnimationFrame(tick);
+    };
+    /** Where a point is from the middle of it, half its size, and how far the point is from its edge. */
+    const from = (at: { clientX: number; clientY: number }) => {
+      const r = el.getBoundingClientRect(), w = r.width / 2, h = r.height / 2, dx = at.clientX - r.left - w, dy = at.clientY - r.top - h;
+      return { dx, dy, w, h, away: Math.hypot(Math.max(0, Math.abs(dx) - w), Math.max(0, Math.abs(dy) - h)) };
+    };
+    const feel = (e: { clientX: number; clientY: number }) => {
+      if (prefersReducedMotion()) return;
+      const { dx, dy, w, h, away } = from(e);
       // Strongest at its edge. Over its middle there is nowhere to lean, and far away nothing to feel.
       const k = clamp01(1 - away / reach) * (pole === 'push' ? -pull : pull), lean = (d: number, half: number) => Math.max(-1, Math.min(1, (d / (half + reach)) * 1.8));
-      x.target = k * lean(dx, r.width / 2); y.target = k * lean(dy, r.height / 2);
-      if (raf === 0 && (x.target !== x.value || y.target !== y.value)) raf = requestAnimationFrame(tick);
+      aim(k * lean(dx, w), k * lean(dy, h));
     };
-    document.addEventListener('pointermove', move, { passive: true });
-    return () => { document.removeEventListener('pointermove', move); cancelAnimationFrame(raf); body.style.transform = ''; };
+    const point = (e: PointerEvent) => { if (e.pointerType !== 'touch') feel(e); };
+    // A finger is followed by its touch events: they go on while the page scrolls under it, and pointer events do not.
+    // The browser takes a moving finger for a scroll, or for a swipe to the page before. One that sets off slowly or
+    // sideways belongs to the magnet. A flick up or down still scrolls.
+    let grip: { x: number; y: number; t: number; beside: boolean; mine?: boolean } | null = null;
+    const lose = () => { if (grip) aim(0, 0); grip = null; };
+    const touch = (e: TouchEvent) => {
+      const t = e.touches[0], { away } = from(t);
+      lose();
+      if (e.touches.length !== 1 || away >= reach || prefersReducedMotion()) return;
+      grip = { x: t.clientX, y: t.clientY, t: e.timeStamp, beside: away > 0 };
+      feel(t);
+    };
+    const hold = (e: TouchEvent) => {
+      if (!grip || e.touches.length !== 1) return;
+      feel(e.touches[0]);
+      if (!e.cancelable) return;
+      const dx = Math.abs(e.touches[0].clientX - grip.x), dy = Math.abs(e.touches[0].clientY - grip.y);
+      if (grip.mine === undefined && Math.max(dx, dy) > 3) grip.mine = dx > dy || e.timeStamp - grip.t > 150;
+      if (grip.mine) e.preventDefault();
+    };
+    // A finger held beside it would start to select text, which lets go of the magnet. On it, a link keeps its own menu.
+    const select = (e: Event) => { if (grip?.beside) e.preventDefault(); };
+    // Scrolling has to wait for a listener that may stop it, so it sits on no more of the page than the reach needs.
+    // shortcut: only the height is measured, so in a column narrower than the reach a finger beside the column is not felt. Measure the width too if that is ever a layout.
+    const own = el.getBoundingClientRect();
+    let zone: HTMLElement = el;
+    for (let r = own; zone.parentElement && (r.top > own.top - reach || r.bottom < own.bottom + reach); r = zone.getBoundingClientRect()) zone = zone.parentElement;
+    const off = new AbortController(), on = { passive: true, signal: off.signal };
+    document.addEventListener('pointermove', point, on);
+    zone.addEventListener('touchstart', touch, on);
+    zone.addEventListener('touchmove', hold, { passive: false, signal: off.signal });
+    zone.addEventListener('contextmenu', select, { signal: off.signal });
+    zone.addEventListener('selectstart', select, { signal: off.signal });
+    for (const end of ['touchend', 'touchcancel']) zone.addEventListener(end, lose, on);
+    return () => { off.abort(); cancelAnimationFrame(raf); body.style.transform = ''; };
   }, [disabled, reach, pull, pole]);
   return (
     <span {...rest} ref={root} style={{ display: 'inline-block', ...style }}>

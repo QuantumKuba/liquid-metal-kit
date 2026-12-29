@@ -42,7 +42,9 @@ The first three are quiet enough for a loader. Keep the other three for a number
 
 ## Keeping its width
 
-All numerals are equally wide, so a number stays where it is while it counts. With `places` it also takes at least that many places, and a loader holds its width from 0% to 100%. Without it, the number glides to its new place when it gains or loses one.
+All numerals are equally wide, so a number stays where it is while it counts. With `places` it also takes at least that many places, and a loader holds its width from 0% to 100%. Without it, the box glides to its new width when the number gains or loses one, and whatever stands beside it moves along.
+
+Where there is no room for the whole number at its `size`, such as on a phone, it is drawn smaller and never cut off.
 
 ::preview digits-loader
 

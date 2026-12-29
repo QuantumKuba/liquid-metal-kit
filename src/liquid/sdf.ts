@@ -71,10 +71,13 @@ function smooth(data: Float32Array, w: number, h: number, r: number): void {
   const tmp = new Float32Array(data.length);
   const pass = (src: Float32Array, dst: Float32Array, n: number, lines: number, step: number, line: number) => {
     for (let l = 0; l < lines; l++) {
-      const o = l * line, at = (i: number) => src[o + Math.max(0, Math.min(n - 1, i)) * step];
+      const o = l * line, end = o + (n - 1) * step;
       let sum = 0;
-      for (let i = -r; i <= r; i++) sum += at(i);
-      for (let i = 0; i < n; i++) { dst[o + i * step] = sum / (2 * r + 1); sum += at(i + r + 1) - at(i - r); }
+      for (let i = -r; i <= r; i++) sum += src[Math.max(o, Math.min(end, o + i * step))];
+      for (let i = o, a = o + (r + 1) * step, b = o - r * step; i <= end; i += step, a += step, b += step) {
+        dst[i] = sum / (2 * r + 1);
+        sum += src[a < end ? a : end] - src[b > o ? b : o];
+      }
     }
   };
   for (let k = 0; k < 3; k++) { pass(data, tmp, w, h, 1, w); pass(tmp, data, h, w, w, 1); }

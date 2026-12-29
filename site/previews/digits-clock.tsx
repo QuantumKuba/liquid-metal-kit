@@ -14,9 +14,9 @@ export default function Clock() {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 14 }} role="timer" aria-label="The time">
       <LiquidDigits value={now?.getHours() ?? 0} format={two} size={72} />
-      <b style={{ fontSize: 44, lineHeight: 1, color: 'var(--soft)' }} aria-hidden="true">:</b>
+      <b style={{ flex: 'none', fontSize: 44, lineHeight: 1, color: 'var(--soft)' }} aria-hidden="true">:</b>
       <LiquidDigits value={now?.getMinutes() ?? 0} format={two} size={72} />
-      <b style={{ fontSize: 44, lineHeight: 1, color: 'var(--soft)' }} aria-hidden="true">:</b>
+      <b style={{ flex: 'none', fontSize: 44, lineHeight: 1, color: 'var(--soft)' }} aria-hidden="true">:</b>
       <LiquidDigits value={now?.getSeconds() ?? 0} format={two} size={72} material="gold" />
     </div>
   );

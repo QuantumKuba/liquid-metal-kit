@@ -6,7 +6,8 @@
 .lm{--liquid-panel:#0e1112;--liquid-ink:#eceeef;--liquid-soft:#9ba1a6;--liquid-line:#ffffff1c}
 [data-light] .lm{--liquid-panel:#fbfbfc;--liquid-ink:#15181a;--liquid-soft:#565d63;--liquid-line:#0000001c;--liquid-danger:#b3261e}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:calc(var(--top) + 24px)}
+/* Both: metal reaches past its box, and a phone zooms out to a page wider than the screen. */
+html{overflow-x:clip;-webkit-tap-highlight-color:transparent;scroll-padding-top:calc(var(--top) + 24px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3,p{margin:0}
 h1{font-size:clamp(36px,5vw,48px);line-height:1.05;font-weight:600;letter-spacing:-.03em;outline:none;text-wrap:balance}

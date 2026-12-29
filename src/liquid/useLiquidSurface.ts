@@ -30,9 +30,10 @@ export function useLiquidSurface(
   useIsoLayoutEffect(() => {
     const el = host.current, cv = canvas.current;
     if (!el || !cv) return;
-    if (!isLiquidSupported()) { setFallback(true); return; }
+    const metal = resolveMaterial(latest.current.material ?? themed);
+    if (!isLiquidSupported(metal)) { setFallback(true); return; }
     const s = new LiquidSurface(cv, (dt, self) => latest.current.step(dt, self), latest.current.flowing ?? true);
-    s.material = resolveMaterial(latest.current.material ?? themed);
+    s.material = metal;
     surface.current = s;
     // offsetWidth, not getBoundingClientRect: a parent's transform must not change the size.
     const measure = () => {
@@ -40,7 +41,13 @@ export function useLiquidSurface(
       latest.current.onResize?.(s);
     };
     measure();
-    const ro = new ResizeObserver(measure);
+    const ro = new ResizeObserver(() => {
+      if (s.width === el.offsetWidth + 2 * bleed && s.height === el.offsetHeight + 2 * bleed) return;
+      measure();
+      // Drawn at once: until the next frame the page would show the old picture stretched to the new size.
+      s.advance(0, false);
+      s.wake();
+    });
     ro.observe(el);
     return () => { ro.disconnect(); s.destroy(); surface.current = null; };
   }, [host, canvas, bleed]);
