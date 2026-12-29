@@ -1,6 +1,6 @@
 {
   "name": "liquid-metal-kit",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "React component library made of liquid metal: 36 animated UI components, six page transitions and three logo effects. WebGL2 shaders, TypeScript, no runtime dependencies.",
   "keywords": [
     "react",
